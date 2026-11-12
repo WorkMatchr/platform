@@ -1,4 +1,5 @@
 'use server'
+import { measurablePilot } from '@/lib/learning/academy-measurement-policy'
 import { z } from 'zod'
 import { requireLearningUser } from '@/lib/learning/learning-authorization'
 import { getPrisma } from '@/lib/prisma'
@@ -18,7 +19,7 @@ export async function recordPilotObservation(input: z.input<typeof observation>)
     const grant = await tx.learningPilotAssignment.findFirst({
       where: {
         enrollmentId: event.enrollment,
-        measurementsPurgedAt: null,
+        ...measurablePilot,
         OR: [{ paidSlot: null }, { cohortEndsAt: { gt: new Date() } }],
         userId: user.id,
         enrollment: { ...currentAcademyAccess(), status: 'IN_PROGRESS' },

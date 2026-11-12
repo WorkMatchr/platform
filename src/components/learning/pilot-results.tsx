@@ -1,3 +1,4 @@
+import { measurablePilot } from '@/lib/learning/academy-measurement-policy'
 import { getPrisma } from '@/lib/prisma'
 import { requireAuthor } from '@/lib/learning/academy-authoring-service'
 import { pilotDistribution } from '@/lib/learning/academy-pilot-time'
@@ -9,7 +10,7 @@ const date = (d: Date | null | undefined) =>
 export async function PilotResults({ versionId, chapterCount }: { versionId: string; chapterCount: number }) {
   await requireAuthor()
   const grants = await getPrisma().learningPilotAssignment.findMany({
-    where: { courseVersionId: versionId },
+    where: { courseVersionId: versionId, ...measurablePilot },
     include: {
       durations: true,
       user: { select: { displayName: true } },

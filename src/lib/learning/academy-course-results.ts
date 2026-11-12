@@ -1,3 +1,4 @@
+import { measurablePilot } from '@/lib/learning/academy-measurement-policy'
 import 'server-only'
 import { currentAcademyAccess } from './academy-access-policy'
 import { pilotDistribution } from './academy-pilot-time'
@@ -111,7 +112,7 @@ export async function readCourseReport(versionId: string) {
           _sum: { amountExclVatCents: true, discountCodeDiscountCents: true },
         }),
         db.learningPilotAssignment.findMany({
-          where: versionFilter,
+          where: { ...versionFilter, ...measurablePilot },
           select: {
             gaps: true,
             enrollment: { select: { completedAt: true } },

@@ -1,3 +1,4 @@
+import { objectToPilotMeasurement } from './objection'
 import { PilotFeedback } from './feedback'
 import { PaidPilotForm } from './paid'
 import { z } from 'zod'
@@ -104,9 +105,18 @@ export default async function PilotPage({ searchParams }: { searchParams: Promis
           </p>
         )),
       )}
+      {visible.filter(g => g.paidSlot && !g.measurementsPurgedAt).map(g =>
+        g.measurementObjectedAt
+          ? <p key={g.id} role="status">Uw bezwaar voor {g.courseVersion.course.title} is vastgelegd. De individuele studieduurmeting en inzage door pilotbegeleiders zijn gestopt.</p>
+          : <form key={g.id} action={objectToPilotMeasurement}>
+              <input type="hidden" name="grant" value={g.id} />
+              <p>U kunt bezwaar maken tegen de individuele studieduurmeting voor {g.courseVersion.course.title}. U houdt toegang tot uw betaalde cursus.</p>
+              <button type="submit">Bezwaar maken en meting stoppen</button>
+            </form>
+      )}
       {melding === 'feedback' && <p role="status">Uw evaluatie is opgeslagen.</p>}
       {visible
-        .filter((g) => g.paidSlot && !g.measurementsPurgedAt && g.cohortEndsAt && g.cohortEndsAt > new Date() && g.enrollment && !g.enrollment.accessRevokedAt)
+        .filter((g) => g.paidSlot && !g.measurementObjectedAt && !g.measurementsPurgedAt && g.cohortEndsAt && g.cohortEndsAt > new Date() && g.enrollment && !g.enrollment.accessRevokedAt)
         .map((g) => (
           <PilotFeedback
             key={g.id}

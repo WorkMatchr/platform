@@ -1,3 +1,4 @@
+import { measurablePilot } from '@/lib/learning/academy-measurement-policy'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { requireLearningUser } from '@/lib/learning/learning-authorization'
@@ -12,7 +13,7 @@ const topics = {
   toets: 'Onduidelijke toetsvragen',
 } as const
 const choices = ['Geen opmerkingen', 'Verbetering gewenst', 'Bespreken met pilotbeheer'] as const
-async function save(data: FormData) {
+export async function savePilotFeedback(data: FormData) {
   'use server'
   if (!paidPilotEnabled()) return
   const user = await requireLearningUser('/e-learnings/pilot')
@@ -26,10 +27,10 @@ async function save(data: FormData) {
   const feedback = Object.fromEntries(
     Object.keys(topics).map((key) => [key, z.enum(choices).parse(data.get(key))]),
   )
-  await getPrisma().learningPilotAssignment.updateMany({
+  const result = await getPrisma().learningPilotAssignment.updateMany({
     where: {
       id: grant,
-      measurementsPurgedAt: null,
+      ...measurablePilot,
       cohortEndsAt: { gt: new Date() },
       userId: user.id,
       paidSlot: { not: null },
@@ -38,6 +39,7 @@ async function save(data: FormData) {
     },
     data: { offlineMinutes: minutes, feedback },
   })
+  if (!result.count) redirect('/e-learnings/pilot')
   redirect('/e-learnings/pilot?melding=feedback')
 }
 export function PilotFeedback({
@@ -55,7 +57,7 @@ export function PilotFeedback({
   return (
     <details>
       <summary>Studietijd en feedback voor {title}</summary>
-      <form action={save} className="space-y-2">
+      <form action={savePilotFeedback} className="space-y-2">
         <input type="hidden" name="grant" value={grant} />
         <label className="block">
           Totaal offline bestede minuten{' '}
