@@ -47,13 +47,13 @@ function withAnswers(value: unknown) {
 }
 const sections = [['course', 'Cursus en certificaat'], ['chapter', 'Hoofdstuk en leerdoelen'], ['blocks', 'Lessen en praktijkopdrachten'], ['questions', 'Kennisvragen'], ['exam', 'Eindtoetsvragen'], ['settings', 'Eindtoetsinstellingen'], ['retention', 'Kennisbehoudvragen'], ['sources', 'Bronverwijzingen']]
 
-export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = false }: { readOnly?: boolean; initial: AcademyCourseBundle; id?: string; revision?: number }) {
+export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = false, allowMediaUpload = true }: { readOnly?: boolean; allowMediaUpload?: boolean; initial: AcademyCourseBundle; id?: string; revision?: number }) {
   const [bundle, setBundle] = useState(initial)
   const [editable, setEditable] = useState(!readOnly && !id)
   const [part, setPart] = useState('course')
   const [chapter, setChapter] = useState(0)
   const [index, setIndex] = useState(0)
-  const [version, setVersion] = useState(`${initial.courseVersion.match(/\d+\.\d+/)?.[0] ?? '1.0'}-edit1`)
+  const [version, setVersion] = useState(`${initial.courseVersion.match(/\d+\.\d+/)?.[0] ?? '1.0'}-edit${Number(initial.courseVersion.match(/-edit(\d+)$/)?.[1] ?? 0) + 1}`)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const alert = useRef<HTMLParagraphElement>(null)
@@ -135,7 +135,7 @@ export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = fals
       <legend className="sr-only">Geselecteerde cursusinhoud</legend>
       {preview && <figure className="space-y-2"><Image src={preview.src} alt={preview.alt} width={640} height={360} unoptimized className="h-auto max-w-full" /><figcaption>{preview.caption}</figcaption></figure>}
       <ValueEditor value={selected as Json} path={part} label="Bewerken" onChange={replace} />
-      {!readOnly && part === 'blocks' && <AcademyMediaUpload onUploaded={imageUploaded} />}
+      {!readOnly && allowMediaUpload && part === 'blocks' && <AcademyMediaUpload onUploaded={imageUploaded} />}
     </fieldset>
     <p ref={alert} tabIndex={-1} role="status" aria-live="polite" className="break-words whitespace-pre-wrap">{message}</p>
     {!readOnly && <Button disabled={!editable || busy} onClick={save}>{busy ? 'Bezig met opslaan…' : 'Conceptversie opslaan'}</Button>}

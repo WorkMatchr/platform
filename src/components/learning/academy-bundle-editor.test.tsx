@@ -12,6 +12,38 @@ vi.mock('@/app/platformbeheer/academy/cursussen/actions',()=>({saveCourse:action
 vi.mock('./academy-media-upload',()=>({AcademyMediaUpload:()=> <span>Afbeelding uploaden</span>}))
 afterEach(()=>{cleanup();vi.resetAllMocks()})
 const files=['WL-001_COURSE_1.2_DRAFT.json','WL-002_COURSE_1.3_DRAFT.json','WL-003_COURSE_1.1_DRAFT.json']
+describe('closed course administration: explicit new drafts', () => {
+ for (const file of files) {
+  it(`${file}: preserves all other content and can reopen the saved draft for a successor`, async () => {
+   const original = validateAcademyBundle(JSON.parse(readFileSync(`content/academy/release-07/${file.replace('_DRAFT', '-r07_DRAFT')}`, 'utf8')))
+   const prepared = { ...structuredClone(original), courseVersion: original.courseVersion.replace('-r07', '-edit1') }
+   actions.prepare.mockResolvedValue({ ok: true, bundle: prepared })
+   actions.save.mockResolvedValue({ ok: true, id: 'draft-id', revision: 1 })
+   const view = render(<AcademyBundleEditor initial={original} id="source-id" allowMediaUpload={false} />)
+   fireEvent.change(screen.getByLabelText('Onderdeel', { exact: true }), { target: { value: 'chapter' } })
+   expect(screen.getByLabelText('Titel', { exact: true }).matches(':disabled')).toBe(true)
+   fireEvent.click(screen.getByRole('button', { name: 'Nieuwe conceptversie voorbereiden' }))
+   await waitFor(() => expect(screen.getByLabelText('Titel', { exact: true }).matches(':disabled')).toBe(false))
+   fireEvent.change(screen.getByLabelText('Titel', { exact: true }), { target: { value: 'Gewijzigde hoofdstuktitel' } })
+   fireEvent.change(screen.getByLabelText('Studieduur (minuten)'), { target: { value: '31' } })
+   fireEvent.change(screen.getByLabelText('Leerdoelen 1', { exact: true }), { target: { value: 'Een verduidelijkt leerdoel voor de synthetische acceptatie.' } })
+   fireEvent.click(screen.getByRole('button', { name: 'Conceptversie opslaan' }))
+   await waitFor(() => expect(actions.save).toHaveBeenCalledOnce())
+   const expected = structuredClone(prepared)
+   expected.chapters[0].title = 'Gewijzigde hoofdstuktitel'
+   expected.chapters[0].estimatedMinutes = 31
+   expected.chapters[0].objectives[0] = 'Een verduidelijkt leerdoel voor de synthetische acceptatie.'
+   expect(actions.save).toHaveBeenCalledWith(expected, 'source-id', 0)
+   view.unmount()
+   render(<AcademyBundleEditor initial={expected} id="draft-id" revision={1} allowMediaUpload={false} />)
+   expect((screen.getByLabelText('Nieuwe conceptversie') as HTMLInputElement).value).toBe(expected.courseVersion.replace('-edit1', '-edit2'))
+   fireEvent.change(screen.getByLabelText('Onderdeel', { exact: true }), { target: { value: 'chapter' } })
+   expect((screen.getByLabelText('Titel', { exact: true }) as HTMLTextAreaElement).value).toBe('Gewijzigde hoofdstuktitel')
+   fireEvent.change(screen.getByLabelText('Onderdeel', { exact: true }), { target: { value: 'blocks' } })
+   expect(screen.queryByText('Afbeelding uploaden')).toBeNull()
+  })
+ }
+})
 describe('complete course editor roundtrips',()=>{
  for(const file of files){
   const bundle=validateAcademyBundle(JSON.parse(readFileSync(`content/academy/${file}`,'utf8')))

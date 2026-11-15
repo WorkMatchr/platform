@@ -32,7 +32,8 @@ describe('Academy operator read access without student runtime', () => {
 it('rejects direct authoring and publication attempts in admin read mode', async () => {
   vi.stubEnv('LEARNING_RUNTIME_ENABLED', 'false')
   vi.stubEnv('ACADEMY_ADMIN_READ_ENABLED', 'true')
-  await expect(saveAuthoringCourse({})).rejects.toThrow('LEARNING_DISABLED')
+  vi.stubEnv('ACADEMY_COURSE_DRAFT_ENABLED', 'false')
+  await expect(saveAuthoringCourse({})).rejects.toThrow('COURSE_DRAFT_DISABLED')
   await expect(transitionAuthoringCourse('synthetic', 1, 'PUBLISHED', 'test')).rejects.toThrow('LEARNING_DISABLED')
-  await expect(prepareBundleRevision('synthetic', '2.0')).rejects.toThrow('LEARNING_DISABLED')
+  await expect(prepareBundleRevision('synthetic', '2.0')).rejects.toThrow('COURSE_DRAFT_DISABLED')
 })

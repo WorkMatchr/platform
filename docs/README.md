@@ -1,5 +1,7 @@
 # Documentatie WorkMatchr
 
+- [Academy: cursusconcepten bewerken bij gesloten leeromgeving](academy-course-draft-editing.md)
+
 - [Academy-beheer: bestaande cursusinhoud en conceptcertificaten](academy-admin-content-repair.md)
 
 - [Academy-beheer: alleen-lezen acceptatiecorrectie](academy-admin-read-acceptance.md)

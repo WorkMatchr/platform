@@ -6,7 +6,8 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '@/generated/prisma/client'
 import manifest from './academy-review-transfer-manifest.json'
 import { planAcademyReviewTransfer, transferAcademyReviewDrafts } from './academy-review-transfer'
-import { readAuthoringVersion, authoringMetadata, requireAuthor } from './academy-authoring-service'
+import { readAuthoringVersion, authoringMetadata, requireAuthor, prepareBundleRevision, saveAuthoringCourse, transitionAuthoringCourse } from './academy-authoring-service'
+import { assertExistingAcademyBundle } from './academy-import-service'
 import { readAcademyCourseIndex } from './academy-course-results'
 import { saveCertificateDesign, duplicateCertificateDesign, listCertificateDesigns, transitionCertificateDesign, bindCertificateDesign } from './certificate-design-service'
 import { standardCertificateDesign, demoCertificateValues } from './certificate-design-contract'
@@ -18,7 +19,7 @@ vi.mock('@/lib/authorization', () => ({ getCurrentUser: async () => state.actor 
 vi.mock('next/navigation', () => ({ redirect: () => { throw Error('ACCESS_DENIED') }, notFound: () => { throw Error('NOT_FOUND') } }))
 vi.mock('@/lib/prisma', () => ({ getPrisma: () => db }))
 let db: PrismaClient
-let owner: string, member: string, outsider: string
+let owner: string, member: string, outsider: string, admin: string
 let sources: Buffer[]
 let originalMedia: Set<string>
 const mediaDir = '.local-storage/learning-media'
@@ -33,12 +34,12 @@ describe.skipIf(process.env.ACADEMY_ADMIN_REPAIR_TEST !== '1')('isolated Academy
     const platform = await db.organization.create({ data: { name: 'Synthetisch platform', organizationType: 'PLATFORM_OPERATOR', status: 'ACTIVE', systemKey: 'WORKMATCHR_PLATFORM' } })
     const customer = await db.organization.create({ data: { name: 'Synthetische klant', organizationType: 'CLIENT', status: 'ACTIVE' } })
     const ids = []
-    for (const [organizationId, role] of [[platform.id, 'OWNER'], [platform.id, 'MEMBER'], [customer.id, 'OWNER']] as const) {
+    for (const [organizationId, role] of [[platform.id, 'OWNER'], [platform.id, 'MEMBER'], [customer.id, 'OWNER'], [platform.id, 'ADMIN']] as const) {
       const user = await db.user.create({ data: { email: randomUUID() + '@example.invalid', status: 'ACTIVE', platformRole: 'ADMIN' } })
       await db.organizationMembership.create({ data: { userId: user.id, organizationId, role, status: 'ACTIVE' } })
       ids.push(user.id)
     }
-    ;[owner, member, outsider] = ids
+    ;[owner, member, outsider, admin] = ids
     state.actor = owner
   })
   afterAll(async () => {
@@ -82,10 +83,16 @@ describe.skipIf(process.env.ACADEMY_ADMIN_REPAIR_TEST !== '1')('isolated Academy
       await expect(readAcademyCourseIndex()).rejects.toThrow()
       await expect(saveCertificateDesign({})).rejects.toThrow()
       await expect(listCertificateDesigns()).rejects.toThrow()
+      await expect(prepareBundleRevision('any-source', '1.2-edit1')).rejects.toThrow()
+      await expect(saveAuthoringCourse({}, 'any-source')).rejects.toThrow()
     }
     state.actor = owner
     await db.user.update({ where: { id: owner }, data: { status: 'BLOCKED' } })
-    try { await expect(saveCertificateDesign({})).rejects.toThrow(); await expect(readAcademyCourseIndex()).rejects.toThrow() }
+    try {
+      await expect(saveCertificateDesign({})).rejects.toThrow(); await expect(readAcademyCourseIndex()).rejects.toThrow()
+      await expect(prepareBundleRevision('any-source', '1.2-edit1')).rejects.toThrow()
+      await expect(saveAuthoringCourse({}, 'any-source')).rejects.toThrow()
+    }
     finally { await db.user.update({ where: { id: owner }, data: { status: 'ACTIVE' } }) }
   })
   it('saves and reopens an edited draft, rejects stale saves and preserves the source of a new version', async () => {
@@ -109,6 +116,50 @@ describe.skipIf(process.env.ACADEMY_ADMIN_REPAIR_TEST !== '1')('isolated Academy
     await expect(transitionCertificateDesign(created.id, saved.revision, 'REVIEW', 'Synthetic review disabled')).rejects.toThrow('LEARNING_DISABLED')
     await expect(bindCertificateDesign('GLOBAL', created.id)).rejects.toThrow('LEARNING_DISABLED')
   })
+  it.each(['WL-001', 'WL-002', 'WL-003'])('%s: copies, edits, reopens and continues without losing any source content', async code => {
+    state.actor = code === 'WL-002' ? admin : owner
+    const source = await db.learningCourseVersion.findFirstOrThrow({ where: { course: { code }, version: { endsWith: '-r07' } } })
+    const original = await readAuthoringVersion(source.id)
+    const revision = authoringMetadata(source.sourceMetadata).authoring.revision
+    const nextVersion = source.version.replace('-r07', '-edit1')
+    const prepared = await prepareBundleRevision(source.id, nextVersion)
+    const expected = structuredClone(prepared)
+    expected.chapters[0].title += ' — synthetische bewerking'
+    expected.chapters[0].estimatedMinutes += 1
+    expected.chapters[0].objectives[0] += ' Synthetische toelichting.'
+    const saved = await saveAuthoringCourse(expected, source.id, revision)
+    const reopened = await readAuthoringVersion(saved.id)
+    expect(reopened.status).toBe('DRAFT')
+    expect(reopened.publishedAt).toBeNull()
+    expect(authoringMetadata(reopened.sourceMetadata).authoring.content).toEqual(expected)
+    await db.$transaction(tx => assertExistingAcademyBundle(tx, expected, saved.id), { timeout: 60000 })
+    expect(await readAuthoringVersion(source.id)).toEqual(original)
+    expect(await saveAuthoringCourse(expected, source.id, revision)).toEqual(saved)
+    await expect(saveAuthoringCourse({ ...expected, description: expected.description + ' Conflict.' }, source.id, revision)).rejects.toThrow('ACADEMY_NEW_VERSION_REQUIRED')
+    await expect(saveAuthoringCourse(expected, source.id, revision + 1)).rejects.toThrow('STALE_OR_LOCKED_DRAFT')
+    const continued = await prepareBundleRevision(saved.id, nextVersion.replace('-edit1', '-edit2'))
+    continued.chapters[0].title += ' vervolg'
+    const second = await saveAuthoringCourse(continued, saved.id, saved.revision)
+    expect(authoringMetadata((await readAuthoringVersion(second.id)).sourceMetadata).authoring.content).toEqual(continued)
+    expect(await readAuthoringVersion(saved.id)).toEqual(reopened)
+    await expect(transitionAuthoringCourse(second.id, second.revision, 'PUBLISHED', 'Not released')).rejects.toThrow('LEARNING_DISABLED')
+    expect(await db.marketplaceAuditEvent.count({ where: { entityId: saved.id, action: 'ACADEMY_DRAFT_SAVED', actorUserId: state.actor } })).toBe(1)
+  }, 180000)
+  it('serializes repeated saves and rejects a competing content change without partial writes', async () => {
+    state.actor = owner
+    const source = await db.learningCourseVersion.findFirstOrThrow({ where: { course: { code: 'WL-001' }, version: '1.2-edit2' } })
+    const bundle = await prepareBundleRevision(source.id, '1.2-edit3')
+    const revision = authoringMetadata(source.sourceMetadata).authoring.revision
+    const variants = [bundle, { ...bundle, description: bundle.description + ' Andere gelijktijdige wijziging.' }]
+    const results = await Promise.allSettled(variants.map(value => saveAuthoringCourse(value, source.id, revision)))
+    expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1)
+    expect(results.filter(r => r.status === 'rejected')).toHaveLength(1)
+    const saved = await db.learningCourseVersion.findFirstOrThrow({ where: { courseId: source.courseId, version: '1.2-edit3' } })
+    const content = authoringMetadata(saved.sourceMetadata).authoring.content
+    expect(variants).toContainEqual(content)
+    await db.$transaction(tx => assertExistingAcademyBundle(tx, content as typeof bundle, saved.id), { timeout: 60000 })
+    expect(await db.marketplaceAuditEvent.count({ where: { entityId: saved.id, action: 'ACADEMY_DRAFT_SAVED' } })).toBe(1)
+  }, 180000)
   it('keeps publication and all student/financial effects closed', async () => {
     expect(isLearningRuntimeEnabled()).toBe(false)
     await expect(requireAuthor()).rejects.toThrow('LEARNING_DISABLED')

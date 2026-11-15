@@ -57,7 +57,7 @@ try:
  env['LEARNING_TEST_DATABASE_URL']=env['DATABASE_URL'];env['ACADEMY_RELEASE03_LOCAL_TEST']='1'
  env['ACADEMY_STUDENT_PILOT_ENABLED']='true'
  if args.admin_repair:
-  env.update(ACADEMY_ADMIN_REPAIR_TEST='1',ACADEMY_ADMIN_READ_ENABLED='true',ACADEMY_CERTIFICATE_DESIGN_ENABLED='true',LEARNING_RUNTIME_ENABLED='false')
+  env.update(ACADEMY_ADMIN_REPAIR_TEST='1',ACADEMY_ADMIN_READ_ENABLED='true',ACADEMY_CERTIFICATE_DESIGN_ENABLED='true',ACADEMY_COURSE_DRAFT_ENABLED='true',LEARNING_RUNTIME_ENABLED='false')
   run('admin-repair',vit+['--testTimeout','30000','src/lib/learning/academy-admin-repair.integration.test.ts'],p)
  if not args.management and not args.admin_repair:run('integration',vit+['--testTimeout','30000','src/lib/learning/academy-release03.integration.test.ts'],p)
 

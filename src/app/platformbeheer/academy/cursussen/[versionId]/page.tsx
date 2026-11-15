@@ -1,4 +1,4 @@
-import { isLearningRuntimeEnabled } from '@/lib/learning/learning-runtime-policy'
+import { isLearningRuntimeEnabled, isAcademyCourseDraftEnabled } from '@/lib/learning/learning-runtime-policy'
 import { AcademyBundleEditor } from '@/components/learning/academy-bundle-editor'
 import { isAcademyBundle } from '@/lib/learning/academy-bundle-contract'
 import { authoringMetadata } from '@/lib/learning/academy-authoring-service'
@@ -14,6 +14,7 @@ export default async function CourseVersionPage({ params, searchParams }: {
   params: Promise<{ versionId: string }>, searchParams: Promise<{ pagina?: string }>
 }) {
   const writable = isLearningRuntimeEnabled()
+  const draftEditable = isAcademyCourseDraftEnabled()
   const { versionId } = await params
   const page = Number((await searchParams).pagina ?? 1)
   const version = await readAcademyCourseResults(versionId, page)
@@ -29,7 +30,7 @@ export default async function CourseVersionPage({ params, searchParams }: {
     {editable ? <>
       {writable && <AcademyCourseReview localClassroom={isLocalPilot() && !isAcademyBundle(editable.authoring.content) && Boolean(editable.authoring.content.management)} legal={!isAcademyBundle(editable.authoring.content) && editable.authoring.content.management?.legalReviewRequired} id={versionId} revision={editable.authoring.revision} state={version.status === 'DRAFT' ? editable.authoring.state : version.status} />}
       {isAcademyBundle(editable.authoring.content)
-        ? <AcademyBundleEditor readOnly={!writable} initial={editable.authoring.content} id={versionId} revision={editable.authoring.revision} />
+        ? <AcademyBundleEditor key={versionId} readOnly={!draftEditable} allowMediaUpload={writable} initial={editable.authoring.content} id={versionId} revision={editable.authoring.revision} />
         : <AcademyCourseEditor allowCopy={writable} id={versionId} revision={editable.authoring.revision} initial={editable.authoring.content} readOnly={!writable || version.status !== 'DRAFT' || editable.authoring.state !== 'DRAFT'} />}
     </> : <p>Historische cursusversie. De oorspronkelijke inhoud is alleen-lezen.</p>}
     {writable && allowsAssignedPilot(version.course.code,version.version) && <PilotResults versionId={versionId} chapterCount={version.chapters.length}/>}

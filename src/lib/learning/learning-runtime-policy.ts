@@ -14,3 +14,8 @@ export function isAcademyAdminReadEnabled() {
 export function isAcademyCertificateDesignEnabled() {
   return isLearningRuntimeEnabled() || (isAcademyAdminReadEnabled() && process.env.ACADEMY_CERTIFICATE_DESIGN_ENABLED === 'true')
 }
+
+// Existing course content may be copied into drafts without releasing learning.
+export function isAcademyCourseDraftEnabled() {
+  return isLearningRuntimeEnabled() || (isAcademyAdminReadEnabled() && process.env.ACADEMY_COURSE_DRAFT_ENABLED === 'true')
+}

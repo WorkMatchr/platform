@@ -7,7 +7,7 @@ import { Prisma } from '@/generated/prisma/client'
 import { getPrisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/authorization'
 import { getPlatformOperatorContext } from '@/lib/platform-admin/platform-admin-authorization'
-import { isLearningRuntimeEnabled, isAcademyAdminReadEnabled } from './learning-runtime-policy'
+import { isLearningRuntimeEnabled, isAcademyAdminReadEnabled, isAcademyCourseDraftEnabled } from './learning-runtime-policy'
 import { parseAuthoringDraft, authoringSchema, canTransition, type AuthoringCourse, type AuthoringState } from './academy-authoring-contract'
 import { createAcademyDefinition } from './academy-course-definition'
 import { readLearningMedia } from './learning-media-storage'
@@ -24,6 +24,10 @@ export async function requireAuthor() {
   const user = await getCurrentUser()
   if (!user) throw new Error('ACCESS_DENIED')
   return getPlatformOperatorContext(user.id)
+}
+export async function requireCourseDraftEditor() {
+  if (!isAcademyCourseDraftEnabled()) throw new Error('COURSE_DRAFT_DISABLED')
+  return requireAcademyReader()
 }
 export function contentHash(content: AuthoringCourse | AcademyCourseBundle) { if (isAcademyBundle(content)) return bundleHash(validateAcademyBundle(content)); return createHash('sha256').update(JSON.stringify(parseAuthoringDraft(content))).digest('hex') }
 export function authoringMetadata(value: unknown): AuthoringMetadata {
@@ -48,7 +52,10 @@ export async function readAuthoringVersion(id: string) {
   return getPrisma().learningCourseVersion.findUniqueOrThrow({where:{id},include:{course:true,chapters:{orderBy:{position:'asc'},include:{contentBlocks:{orderBy:{position:'asc'},include:{question:{include:{options:true}}}}}},enrollments:{select:{id:true,status:true,user:{select:{displayName:true}},examAttempts:{select:{score:true,maxScore:true,passed:true,submittedAt:true}}}}}})
 }
 export async function saveAuthoringCourse(raw: unknown, versionId?: string, expectedRevision = 0) {
-  const actor = await requireAuthor()
+  const actor = await requireCourseDraftEditor()
+  // Closed administration only copies existing bundles. New courses and the
+  // legacy mutable editor remain behind the full authoring release gate.
+  if (!isLearningRuntimeEnabled() && (!versionId || !isAcademyBundle(raw))) throw new Error('EXISTING_BUNDLE_REQUIRED')
   if (isAcademyBundle(raw)) return getPrisma().$transaction(tx => saveBundleDraft(tx, raw, actor.userId, versionId, expectedRevision), { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 180000 })
   const input = parseAuthoringDraft(raw)
   const db = getPrisma()
@@ -223,11 +230,10 @@ export async function transitionAuthoringCourse(id:string,revision:number,to:Aut
 
 /** Prepare an explicit new draft without mutating the source or writing any row. */
 export async function prepareBundleRevision(id: string, version: string) {
-  await requireAuthor()
+  await requireCourseDraftEditor()
   if (!/^[a-zA-Z0-9.-]{1,18}$/.test(version)) throw Error('INVALID_NEW_VERSION')
   const source = await getPrisma().learningCourseVersion.findUniqueOrThrow({ where: { id } })
-  const metadata = source.sourceMetadata as Record<string, unknown> | null
-  const content = metadata?.bundle ?? (metadata?.authoring as { content?: unknown } | undefined)?.content
+  const content = authoringMetadata(source.sourceMetadata).authoring.content
   const bundle = structuredClone(validateAcademyBundle(content))
   if (source.version === version) throw Error('NEW_VERSION_REQUIRED')
   bundle.courseVersion = version

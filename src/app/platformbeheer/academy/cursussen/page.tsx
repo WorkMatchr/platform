@@ -1,4 +1,4 @@
-import { isLearningRuntimeEnabled } from '@/lib/learning/learning-runtime-policy'
+import { isLearningRuntimeEnabled, isAcademyCourseDraftEnabled } from '@/lib/learning/learning-runtime-policy'
 import { AcademyBundleImport } from '@/components/learning/academy-bundle-editor'
 import { AcademyCourseEditor } from '@/components/learning/academy-course-editor'
 import { allowsAssignedPilot, paidPilotEnabled } from '@/lib/learning/learning-exam-runtime-version'
@@ -16,7 +16,7 @@ export default async function CoursesPage() {
     <p><Link className="underline" href="/platformbeheer/academy/certificaten">Uitgegeven certificaten</Link></p>
     <Link className="underline" href="/platformbeheer/academy/certificaten/sjablonen">Certificaatsjablonen beheren</Link>
     {writable && <p><a className="underline" href="#nieuwe-opleiding">Nieuwe opleiding</a></p>}
-    {!writable && <p>Alleen bekijken. Publicatie, inschrijvingen en betalingen zijn gesloten.</p>}
+    {!writable && <p>{isAcademyCourseDraftEnabled() ? 'Open een cursusversie om een nieuwe conceptversie te bewerken.' : 'Alleen bekijken.'} Publicatie, inschrijvingen en betalingen zijn gesloten.</p>}
     {courses.length === 0 && <p>Er zijn nog geen cursussen.</p>}
     {courses.map(course => <section key={course.id}>
       <h2 className="text-xl font-semibold">{course.code} · {course.title}</h2>

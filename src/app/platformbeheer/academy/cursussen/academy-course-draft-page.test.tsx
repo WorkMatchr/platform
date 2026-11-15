@@ -1,0 +1,33 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { validateAcademyBundle } from '@/lib/learning/academy-content-standard'
+import { bundleHash } from '@/lib/learning/academy-bundle-authoring'
+import CourseVersionPage from './[versionId]/page'
+
+const state = vi.hoisted(() => ({ read: vi.fn(), push: vi.fn() }))
+vi.mock('@/lib/authorization', () => ({ getCurrentUser: vi.fn(), requireUser: vi.fn() }))
+vi.mock('@/components/learning/pilot-results', () => ({ PilotResults: () => <span>Pilotresultaten</span> }))
+vi.mock('@/components/learning/course-discount-form', () => ({ CourseDiscountForm: () => <span>Kortingscode</span> }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: state.push, refresh: vi.fn() }) }))
+vi.mock('@/lib/learning/academy-course-results', () => ({ readAcademyCourseResults: state.read, readCourseReport: async () => [] }))
+vi.mock('@/components/learning/academy-course-review', () => ({ AcademyCourseReview: () => <span>Publicatiecontrole</span> }))
+vi.mock('@/components/learning/academy-media-upload', () => ({ AcademyMediaUpload: () => <span>Upload</span> }))
+vi.mock('@/lib/maintenance/preview-isolation', () => ({ isPreviewInfrastructureAccepted: () => true }))
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.clearAllMocks() })
+
+it.each([false, true])('shows only permitted draft actions when student runtime is closed (draft=%s)', async enabled => {
+  vi.stubEnv('LEARNING_RUNTIME_ENABLED', 'false')
+  vi.stubEnv('ACADEMY_ADMIN_READ_ENABLED', 'true')
+  vi.stubEnv('ACADEMY_COURSE_DRAFT_ENABLED', String(enabled))
+  const bundle = validateAcademyBundle(JSON.parse(readFileSync('content/academy/release-07/WL-001_COURSE_1.2-r07_DRAFT.json', 'utf8')))
+  state.read.mockResolvedValue({ course: { code: 'WL-001', title: bundle.definition.title }, version: bundle.courseVersion,
+    status: 'DRAFT', sourceMetadata: { bundle, bundleHash: bundleHash(bundle) }, chapters: [], enrollments: [], _count: { enrollments: 0 } })
+  render(await CourseVersionPage({ params: Promise.resolve({ versionId: 'source' }), searchParams: Promise.resolve({}) }))
+  expect(Boolean(screen.queryByRole('button', { name: 'Nieuwe conceptversie voorbereiden' }))).toBe(enabled)
+  expect(Boolean(screen.queryByRole('button', { name: 'Conceptversie opslaan' }))).toBe(enabled)
+  expect(screen.queryByText('Publicatiecontrole')).toBeNull()
+  expect(screen.queryByText('Upload')).toBeNull()
+  expect(state.read).toHaveBeenCalledWith('source', 1)
+})
