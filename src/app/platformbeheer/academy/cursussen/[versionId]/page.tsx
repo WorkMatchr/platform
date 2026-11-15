@@ -1,3 +1,4 @@
+import { isLearningRuntimeEnabled } from '@/lib/learning/learning-runtime-policy'
 import { AcademyBundleEditor } from '@/components/learning/academy-bundle-editor'
 import { isAcademyBundle } from '@/lib/learning/academy-bundle-contract'
 import { authoringMetadata } from '@/lib/learning/academy-authoring-service'
@@ -12,6 +13,7 @@ import { readCourseReport, readAcademyCourseResults } from '@/lib/learning/acade
 export default async function CourseVersionPage({ params, searchParams }: {
   params: Promise<{ versionId: string }>, searchParams: Promise<{ pagina?: string }>
 }) {
+  const writable = isLearningRuntimeEnabled()
   const { versionId } = await params
   const page = Number((await searchParams).pagina ?? 1)
   const version = await readAcademyCourseResults(versionId, page)
@@ -23,15 +25,15 @@ export default async function CourseVersionPage({ params, searchParams }: {
   return <section className="min-w-0 space-y-5">
     <Link href="/platformbeheer/academy/cursussen" className="underline">Alle cursussen</Link>
     <h1 className="text-2xl font-bold">{version.course.title} · {version.version}</h1>
-    {allowsAssignedPilot(version.course.code, version.version) && <p>{version.status==='PUBLISHED'?'Afgeschermde synthetische pilot. Alleen aangewezen testcursisten kunnen zich inschrijven.':'Cursusconcept voor de afgeschermde pilot.'}</p>}
+    {writable && allowsAssignedPilot(version.course.code, version.version) && <p>{version.status==='PUBLISHED'?'Afgeschermde synthetische pilot. Alleen aangewezen testcursisten kunnen zich inschrijven.':'Cursusconcept voor de afgeschermde pilot.'}</p>}
     {editable ? <>
-      <AcademyCourseReview localClassroom={isLocalPilot() && !isAcademyBundle(editable.authoring.content) && Boolean(editable.authoring.content.management)} legal={!isAcademyBundle(editable.authoring.content) && editable.authoring.content.management?.legalReviewRequired} id={versionId} revision={editable.authoring.revision} state={version.status === 'DRAFT' ? editable.authoring.state : version.status} />
+      {writable && <AcademyCourseReview localClassroom={isLocalPilot() && !isAcademyBundle(editable.authoring.content) && Boolean(editable.authoring.content.management)} legal={!isAcademyBundle(editable.authoring.content) && editable.authoring.content.management?.legalReviewRequired} id={versionId} revision={editable.authoring.revision} state={version.status === 'DRAFT' ? editable.authoring.state : version.status} />}
       {isAcademyBundle(editable.authoring.content)
-        ? <AcademyBundleEditor initial={editable.authoring.content} id={versionId} revision={editable.authoring.revision} />
-        : <AcademyCourseEditor id={versionId} revision={editable.authoring.revision} initial={editable.authoring.content} readOnly={version.status !== 'DRAFT' || editable.authoring.state !== 'DRAFT'} />}
+        ? <AcademyBundleEditor readOnly={!writable} initial={editable.authoring.content} id={versionId} revision={editable.authoring.revision} />
+        : <AcademyCourseEditor allowCopy={writable} id={versionId} revision={editable.authoring.revision} initial={editable.authoring.content} readOnly={!writable || version.status !== 'DRAFT' || editable.authoring.state !== 'DRAFT'} />}
     </> : <p>Historische cursusversie. De oorspronkelijke inhoud is alleen-lezen.</p>}
-    {allowsAssignedPilot(version.course.code,version.version) && <PilotResults versionId={versionId} chapterCount={version.chapters.length}/>}
-    {editable && !isAcademyBundle(editable.authoring.content) && editable.authoring.content.management && version.status!=='RETIRED' && !['WL-001','WL-002','WL-003'].includes(version.course.code) && <CourseDiscountForm versionId={versionId}/>}
+    {writable && allowsAssignedPilot(version.course.code,version.version) && <PilotResults versionId={versionId} chapterCount={version.chapters.length}/>}
+    {writable && editable && !isAcademyBundle(editable.authoring.content) && editable.authoring.content.management && version.status!=='RETIRED' && !['WL-001','WL-002','WL-003'].includes(version.course.code) && <CourseDiscountForm versionId={versionId}/>}
     <details className="rounded-card border p-4"><summary>Cursusrapport</summary><dl className="grid grid-cols-2 gap-2">{report.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><a className="underline" href={base+'/rapport'} download>Rapport downloaden (CSV)</a></details>
     <h2 className="text-xl font-semibold">Deelnemers en resultaten ({version._count.enrollments})</h2>
     {!version.enrollments.length && <p>Geen inschrijvingen op deze pagina.</p>}
@@ -43,7 +45,7 @@ export default async function CourseVersionPage({ params, searchParams }: {
       {enrollment.examAttempts.length === 0 && <p>Nog geen ingeleverde eindtoets.</p>}
       {enrollment.examAttempts.map(attempt => <p key={attempt.attemptNumber}>Poging {attempt.attemptNumber} · {attempt.score}/{attempt.maxScore} · {attempt.passed ? 'Geslaagd' : 'Niet geslaagd'}</p>)}
       {enrollment.certificates.map(cert => <p key={cert.certificateNumber} className="break-words">
-        {cert.firstName} {cert.lastName} · {cert.status === 'ACTIVE' ? 'Geldig' : 'Ingetrokken'} · <Link prefetch={false} className="underline" href={`/certificaat/${cert.certificateNumber}`}>Controleer certificaat {cert.certificateNumber}</Link>
+        {cert.firstName} {cert.lastName} · {cert.status === 'ACTIVE' ? 'Geldig' : 'Ingetrokken'} · {writable ? <Link prefetch={false} className="underline" href={`/certificaat/${cert.certificateNumber}`}>Controleer certificaat {cert.certificateNumber}</Link> : <span>{cert.certificateNumber}</span>}
       </p>)}
     </article>)}
     <nav aria-label="Deelnemerspagina’s" className="flex gap-4">

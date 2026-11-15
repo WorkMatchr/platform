@@ -130,3 +130,14 @@ describe('RELEASE-07: concepten ter vakinhoudelijke beoordeling', () => {
     })
   }
 })
+
+ it('allows content navigation but no revision or save in the operator read-only view', () => {
+  const bundle=validateAcademyBundle(JSON.parse(readFileSync(`content/academy/${files[0]}`,'utf8')))
+  render(<AcademyBundleEditor initial={bundle} id="source" readOnly />)
+  expect(screen.queryByRole('button',{name:'Nieuwe conceptversie voorbereiden'})).toBeNull()
+  expect(screen.queryByRole('button',{name:'Conceptversie opslaan'})).toBeNull()
+  fireEvent.change(screen.getByLabelText('Onderdeel',{exact:true}),{target:{value:'exam'}})
+  expect(screen.getByLabelText('Onderdeelnummer')).toBeDefined()
+  expect(actions.save).not.toHaveBeenCalled()
+  expect(actions.prepare).not.toHaveBeenCalled()
+ })

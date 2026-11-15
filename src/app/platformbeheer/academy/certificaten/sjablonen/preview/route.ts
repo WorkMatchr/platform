@@ -1,5 +1,5 @@
 import { certificatePreviewPng } from '@/lib/learning/certificate-design-preview'
-import { requireAuthor } from '@/lib/learning/academy-authoring-service'
+import { requireAcademyReader } from '@/lib/learning/academy-authoring-service'
 import { demoCertificateValues, designSchema } from '@/lib/learning/certificate-design-contract'
 import { renderCertificateDesign } from '@/lib/learning/certificate-design-pdf'
 export async function POST(request:Request) {
@@ -7,7 +7,7 @@ export async function POST(request:Request) {
  const trusted=process.env.NEXT_PUBLIC_APP_URL
  if(!trusted || request.headers.get('origin')!==new URL(trusted).origin)return Response.json({error:'Voorbeeld niet toegestaan.'},{status:403,headers})
  try{
-  await requireAuthor()
+  await requireAcademyReader()
   // Limit actual streamed bytes as well as the declared size.
   const reader=request.body?.getReader();if(!reader)throw Error('EMPTY')
   const parts:Uint8Array[]=[];let size=0

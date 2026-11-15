@@ -9,7 +9,7 @@ import { saveDesign,duplicateDesign,changeDesignState,selectDesign } from '@/app
 type Row={id:string;name:string;version:number;revision:number;state:string;definition:CertificateDesign}
 type Data={designs:Row[];courses:{id:string;code:string;title:string}[];bindings:{scope:string;designId:string}[]}
 const path='/platformbeheer/academy/certificaten/sjablonen'
-export function CertificateDesigner({data,selected}:{data:Data;selected?:Row}){
+export function CertificateDesigner({data,selected,readOnly=false}:{data:Data;selected?:Row;readOnly?:boolean}){
  const router=useRouter()
  const [design,setDesign]=useState(selected?.definition??standardCertificateDesign),[name,setName]=useState(selected?.name??'WorkMatchr Learning standaard')
  const [history,setHistory]=useState<CertificateDesign[]>([]),[redo,setRedo]=useState<CertificateDesign[]>([])
@@ -18,7 +18,7 @@ export function CertificateDesigner({data,selected}:{data:Data;selected?:Row}){
  const [pdf,setPdf]=useState(''),[previewError,setPreviewError]=useState(''),[previewBusy,setPreviewBusy]=useState(false)
  const [initial]=useState(()=>JSON.stringify({design,name}))
  const dirty=JSON.stringify({design,name})!==initial
- const editable=!selected||selected.state==='DRAFT'
+ const editable=!readOnly&&(!selected||selected.state==='DRAFT')
  const validation=designSchema.safeParse(design)
  const block=design.elements.find(e=>e.id===chosen)
  useEffect(()=>{
@@ -74,8 +74,8 @@ export function CertificateDesigner({data,selected}:{data:Data;selected?:Row}){
  return <div className="space-y-5">
  <header><p className="text-sm text-text-secondary">Academy · Certificaten · Sjablonen</p><h1 className="text-2xl font-bold">Certificaatontwerper</h1><p className="mt-2 text-text-secondary">Ontwerp, controleer en kies het certificaat voor uw e-learning. Uitgegeven certificaten veranderen niet.</p></header>
  <div className="flex flex-wrap items-end gap-3">
- <label className="min-w-64">Sjabloon<select className={fieldClassName} value={selected?.id??''} onChange={e=>navigate(e.target.value)}><option value="">Nieuw WorkMatchr-standaardsjabloon</option>{data.designs.map(d=><option key={d.id} value={d.id}>{d.name} · versie {d.version} · {designStateLabels[d.state as DesignState]}</option>)}</select></label>
- {selected&&<><Button variant="outline" disabled={busy||dirty} onClick={()=>operation(()=>duplicateDesign(selected.id,false))}>Dupliceren</Button><Button variant="outline" disabled={busy||dirty} onClick={()=>operation(()=>duplicateDesign(selected.id,true))}>Nieuwe conceptversie</Button></>}
+ <label className="min-w-64">Sjabloon<select className={fieldClassName} value={selected?.id??''} onChange={e=>navigate(e.target.value)}><option value="">{readOnly?'Voorbeeld WorkMatchr-standaardsjabloon':'Nieuw WorkMatchr-standaardsjabloon'}</option>{data.designs.map(d=><option key={d.id} value={d.id}>{d.name} · versie {d.version} · {designStateLabels[d.state as DesignState]}</option>)}</select></label>
+ {!readOnly&&selected&&<><Button variant="outline" disabled={readOnly||busy||dirty} onClick={()=>operation(()=>duplicateDesign(selected.id,false))}>Dupliceren</Button><Button variant="outline" disabled={readOnly||busy||dirty} onClick={()=>operation(()=>duplicateDesign(selected.id,true))}>Nieuwe conceptversie</Button></>}
  </div>
  <p role="status" className="text-sm">{message}{dirty?' Niet-opgeslagen wijzigingen.':''}</p>
  <div className="grid gap-5 xl:grid-cols-[minmax(20rem,28rem)_minmax(0,1fr)]">
@@ -118,7 +118,7 @@ export function CertificateDesigner({data,selected}:{data:Data;selected?:Row}){
  {pdf&&<><Image unoptimized src={image} width={1263} height={893} alt="Certificaatvoorbeeld met synthetische gegevens; geen geldig certificaat" className="h-auto w-full rounded-card border border-border bg-white"/><a href={pdf} download="Voorbeeld-certificaat.pdf" className="inline-flex min-h-11 items-center rounded-control px-3 underline focus-visible:outline-2">Voorbeeld-PDF downloaden</a></>}
  </section>
  </div>
- {selected&&<section className="space-y-3 rounded-card border border-border p-4"><h2 className="text-xl font-semibold">Review en publicatie</h2><p>Controleer tekst, afbeeldingen, lange namen en afdrukbaarheid. Activering van een nieuwe versie vervangt de vorige versie voor toekomstige uitgiften op bestaande koppelingen. Bestaande certificaten blijven gelijk.</p><label className="block">Onderbouwing<textarea className={fieldClassName} value={reason} minLength={10} maxLength={500} onChange={e=>setReason(e.target.value)}/></label><div className="flex flex-wrap gap-2">{(['DRAFT','REVIEW','APPROVED','ACTIVE','ARCHIVED'] as const).filter(s=>canTransitionDesign(selected.state as DesignState,s)).map(s=><Button key={s} variant="outline" disabled={busy||dirty||reason.trim().length<10} onClick={()=>operation(()=>changeDesignState(selected.id,selected.revision,s,reason))}>Naar {designStateLabels[s]}</Button>)}</div></section>}
- <section className="space-y-3 rounded-card border border-border p-4"><h2 className="text-xl font-semibold">Sjabloon per e-learning</h2><p>Zonder eigen koppeling gebruikt een cursus de globale standaard. Tot een ontworpen standaard expliciet is geactiveerd en gekoppeld, blijft de bestaande certificaatweergave gelden.</p>{[{id:'GLOBAL',code:'Standaard',title:'Alle e-learnings'},...data.courses].map(c=><label key={c.id} className="block">{c.code} — {c.title}<select className={fieldClassName} disabled={busy||dirty} value={data.bindings.find(b=>b.scope===c.id)?.designId??''} onChange={e=>operation(()=>selectDesign(c.id,e.target.value||null))}><option value="">{c.id==='GLOBAL'?'Bestaande certificaatweergave':'Gebruik globale standaard'}</option>{data.designs.filter(d=>d.state==='ACTIVE').map(d=><option key={d.id} value={d.id}>{d.name} · versie {d.version}</option>)}</select></label>)}</section>
+ {!readOnly&&selected&&<section className="space-y-3 rounded-card border border-border p-4"><h2 className="text-xl font-semibold">Review en publicatie</h2><p>Controleer tekst, afbeeldingen, lange namen en afdrukbaarheid. Activering van een nieuwe versie vervangt de vorige versie voor toekomstige uitgiften op bestaande koppelingen. Bestaande certificaten blijven gelijk.</p><label className="block">Onderbouwing<textarea className={fieldClassName} value={reason} minLength={10} maxLength={500} onChange={e=>setReason(e.target.value)}/></label><div className="flex flex-wrap gap-2">{(['DRAFT','REVIEW','APPROVED','ACTIVE','ARCHIVED'] as const).filter(s=>canTransitionDesign(selected.state as DesignState,s)).map(s=><Button key={s} variant="outline" disabled={busy||dirty||reason.trim().length<10} onClick={()=>operation(()=>changeDesignState(selected.id,selected.revision,s,reason))}>Naar {designStateLabels[s]}</Button>)}</div></section>}
+ <section className="space-y-3 rounded-card border border-border p-4"><h2 className="text-xl font-semibold">Sjabloon per e-learning</h2><p>Zonder eigen koppeling gebruikt een cursus de globale standaard. Tot een ontworpen standaard expliciet is geactiveerd en gekoppeld, blijft de bestaande certificaatweergave gelden.</p>{[{id:'GLOBAL',code:'Standaard',title:'Alle e-learnings'},...data.courses].map(c=><label key={c.id} className="block">{c.code} — {c.title}<select className={fieldClassName} disabled={readOnly||busy||dirty} value={data.bindings.find(b=>b.scope===c.id)?.designId??''} onChange={e=>operation(()=>selectDesign(c.id,e.target.value||null))}><option value="">{c.id==='GLOBAL'?'Bestaande certificaatweergave':'Gebruik globale standaard'}</option>{data.designs.filter(d=>d.state==='ACTIVE').map(d=><option key={d.id} value={d.id}>{d.name} · versie {d.version}</option>)}</select></label>)}</section>
  </div>
 }

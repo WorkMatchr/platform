@@ -1,4 +1,4 @@
-import { isLearningRuntimeEnabled } from '@/lib/learning/learning-runtime-policy'
+import { isAcademyAdminReadEnabled } from '@/lib/learning/learning-runtime-policy'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -73,7 +73,7 @@ export default async function PlatformAdminDashboardPage() {
         </div>
       </header>
 
-      {isLearningRuntimeEnabled() && <Link href="/platformbeheer/academy/cursussen" className="inline-flex min-h-11 items-center underline">Academy · Cursussen en resultaten</Link>}
+      {isAcademyAdminReadEnabled() && <Link href="/platformbeheer/academy/cursussen" className="inline-flex min-h-11 items-center underline">Academy · Cursussen en resultaten</Link>}
 
       <AdminSection
         title="Actie vereist"

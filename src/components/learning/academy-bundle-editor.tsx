@@ -47,9 +47,9 @@ function withAnswers(value: unknown) {
 }
 const sections = [['course', 'Cursus en certificaat'], ['chapter', 'Hoofdstuk en leerdoelen'], ['blocks', 'Lessen en praktijkopdrachten'], ['questions', 'Kennisvragen'], ['exam', 'Eindtoetsvragen'], ['settings', 'Eindtoetsinstellingen'], ['retention', 'Kennisbehoudvragen'], ['sources', 'Bronverwijzingen']]
 
-export function AcademyBundleEditor({ initial, id, revision = 0 }: { initial: AcademyCourseBundle; id?: string; revision?: number }) {
+export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = false }: { readOnly?: boolean; initial: AcademyCourseBundle; id?: string; revision?: number }) {
   const [bundle, setBundle] = useState(initial)
-  const [editable, setEditable] = useState(!id)
+  const [editable, setEditable] = useState(!readOnly && !id)
   const [part, setPart] = useState('course')
   const [chapter, setChapter] = useState(0)
   const [index, setIndex] = useState(0)
@@ -122,23 +122,23 @@ export function AcademyBundleEditor({ initial, id, revision = 0 }: { initial: Ac
     setBundle({ ...bundle, chapters: bundle.chapters.map((item, at) => at === chapter ? { ...item, blocks } : item) })
     if (!preview) setIndex(blocks.length - 1)
   }
-  return <section className="space-y-5" aria-label="Volledige cursus bewerken">
+  return <section className="space-y-5" aria-label={readOnly ? "Volledige cursus bekijken" : "Volledige cursus bewerken"}>
     <p>Alle teksten, vragen, antwoorden en bronverwijzingen blijven behouden. Bestaande versies worden niet overschreven. Sla wijzigingen op als een nieuwe conceptversie.</p>
     <Button type="button" variant="outline" onClick={exportBundle}>Cursus exporteren</Button>
-    {id && !editable && <div className="space-y-3"><label className="block">Nieuwe conceptversie<input className={fieldClassName} maxLength={18} value={version} onChange={event => setVersion(event.target.value)} /></label><Button disabled={busy} onClick={prepare}>Nieuwe conceptversie voorbereiden</Button></div>}
+    {!readOnly && id && !editable && <div className="space-y-3"><label className="block">Nieuwe conceptversie<input className={fieldClassName} maxLength={18} value={version} onChange={event => setVersion(event.target.value)} /></label><Button disabled={busy} onClick={prepare}>Nieuwe conceptversie voorbereiden</Button></div>}
     <div className="grid gap-3 sm:grid-cols-2">
       <label>Onderdeel<select className={fieldClassName} value={part} onChange={event => { setPart(event.target.value); setIndex(0) }}>{sections.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       {['chapter', 'blocks', 'questions'].includes(part) && <label>Hoofdstuk<select className={fieldClassName} value={chapter} onChange={event => { setChapter(Number(event.target.value)); setIndex(0) }}>{bundle.chapters.map((item, at) => <option key={item.slug} value={at}>{at + 1}. {item.title}</option>)}</select></label>}
       {length > 0 && <label>Onderdeelnummer<select className={fieldClassName} value={index} onChange={event => setIndex(Number(event.target.value))}>{Array.from({ length }, (_, at) => <option key={at} value={at}>{at + 1}</option>)}</select></label>}
     </div>
-    <fieldset disabled={!editable || busy} className="min-w-0 space-y-4 rounded-card border border-border p-4">
+    <fieldset disabled={readOnly || !editable || busy} className="min-w-0 space-y-4 rounded-card border border-border p-4">
       <legend className="sr-only">Geselecteerde cursusinhoud</legend>
       {preview && <figure className="space-y-2"><Image src={preview.src} alt={preview.alt} width={640} height={360} unoptimized className="h-auto max-w-full" /><figcaption>{preview.caption}</figcaption></figure>}
       <ValueEditor value={selected as Json} path={part} label="Bewerken" onChange={replace} />
-      {part === 'blocks' && <AcademyMediaUpload onUploaded={imageUploaded} />}
+      {!readOnly && part === 'blocks' && <AcademyMediaUpload onUploaded={imageUploaded} />}
     </fieldset>
     <p ref={alert} tabIndex={-1} role="status" aria-live="polite" className="break-words whitespace-pre-wrap">{message}</p>
-    <Button disabled={!editable || busy} onClick={save}>{busy ? 'Bezig met opslaan…' : 'Conceptversie opslaan'}</Button>
+    {!readOnly && <Button disabled={!editable || busy} onClick={save}>{busy ? 'Bezig met opslaan…' : 'Conceptversie opslaan'}</Button>}
   </section>
 }
 

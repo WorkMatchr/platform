@@ -152,11 +152,13 @@ export function AcademyCourseEditor({
   id,
   revision = 0,
   readOnly = false,
+  allowCopy = true,
 }: {
   initial?: AuthoringCourse
   id?: string
   revision?: number
   readOnly?: boolean
+  allowCopy?: boolean
 }) {
   const [value, setValue] = useState(initial),
     [message, setMessage] = useState(''),
@@ -189,7 +191,7 @@ export function AcademyCourseEditor({
   }
   return (
     <div className="space-y-4">
-      {id && (
+      {id && allowCopy && (
         <section className="space-y-2">
           <label className="block">
             Nieuwe conceptversie

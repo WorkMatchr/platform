@@ -4,7 +4,7 @@ const m = vi.hoisted(() => ({
   enabled: vi.fn(), authorize: vi.fn(), courses: vi.fn(), version: vi.fn(),
 }))
 vi.mock('server-only', () => ({}))
-vi.mock('./learning-runtime-policy', () => ({ isLearningRuntimeEnabled: m.enabled }))
+vi.mock('./learning-runtime-policy', () => ({ isAcademyAdminReadEnabled: m.enabled }))
 vi.mock('@/lib/platform-admin/platform-admin-authorization', () => ({ requirePlatformOperator: m.authorize }))
 vi.mock('@/lib/prisma', () => ({ getPrisma: () => ({
   learningCourse: { findMany: m.courses }, learningCourseVersion: { findUnique: m.version },

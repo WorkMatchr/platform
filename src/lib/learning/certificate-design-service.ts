@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { Prisma } from '@/generated/prisma/client'
 import { getPrisma } from '@/lib/prisma'
-import { requireAuthor } from './academy-authoring-service'
+import { requireAuthor, requireAcademyReader } from './academy-authoring-service'
 import { canTransitionDesign, designSchema, designStates, demoCertificateValues, type DesignState } from './certificate-design-contract'
 import { certificateDesignChecksum, renderCertificateDesign } from './certificate-design-pdf'
 const idSchema=z.string().uuid()
@@ -18,7 +18,7 @@ async function audit(tx:Prisma.TransactionClient,actor:Actor,id:string,action:st
  await tx.marketplaceAuditEvent.create({data:{actorUserId:actor.userId,organizationId:actor.platformOrganizationId,actorRole:'PLATFORM_'+actor.membershipRole,entityType:'LearningCertificateDesign',entityId:id,action,metadata}})
 }
 export async function listCertificateDesigns(){
- await requireAuthor()
+ await requireAcademyReader()
  const db=getPrisma()
  const [designs,courses,bindings]=await Promise.all([
  db.learningCertificateDesign.findMany({orderBy:[{createdAt:'desc'},{version:'desc'}]}),

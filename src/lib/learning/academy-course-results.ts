@@ -5,12 +5,12 @@ import { pilotDistribution } from './academy-pilot-time'
 import { notFound } from 'next/navigation'
 import { getPrisma } from '@/lib/prisma'
 import { requirePlatformOperator } from '@/lib/platform-admin/platform-admin-authorization'
-import { isLearningRuntimeEnabled } from './learning-runtime-policy'
+import { isAcademyAdminReadEnabled } from './learning-runtime-policy'
 
 const coursesPath = '/platformbeheer/academy/cursussen'
 
 async function requireAcademyOperator() {
-  if (!isLearningRuntimeEnabled()) notFound()
+  if (!isAcademyAdminReadEnabled()) notFound()
   return requirePlatformOperator(coursesPath)
 }
 

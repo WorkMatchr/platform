@@ -1,3 +1,4 @@
+import { isLearningRuntimeEnabled } from '@/lib/learning/learning-runtime-policy'
 import { requirePlatformOperator } from '@/lib/platform-admin/platform-admin-authorization'
 import type { Metadata } from 'next'
 import { listCertificateDesigns } from '@/lib/learning/certificate-design-service'
@@ -9,5 +10,5 @@ export default async function CertificateDesignPage({searchParams}:{searchParams
  const data=await listCertificateDesigns()
  const {id}=await searchParams
  const selected=data.designs.find(d=>d.id===id)
- return <CertificateDesigner key={selected?.id+':'+selected?.revision} data={data} selected={selected}/>
+ return <CertificateDesigner readOnly={!isLearningRuntimeEnabled()} key={selected?.id+':'+selected?.revision} data={data} selected={selected}/>
 }

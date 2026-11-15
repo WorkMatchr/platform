@@ -1,3 +1,4 @@
+import { isLearningRuntimeEnabled } from '@/lib/learning/learning-runtime-policy'
 import { AcademyBundleImport } from '@/components/learning/academy-bundle-editor'
 import { AcademyCourseEditor } from '@/components/learning/academy-course-editor'
 import { allowsAssignedPilot, paidPilotEnabled } from '@/lib/learning/learning-exam-runtime-version'
@@ -6,6 +7,7 @@ import Link from 'next/link'
 import { readAcademyCourseIndex } from '@/lib/learning/academy-course-results'
 
 export default async function CoursesPage() {
+  const writable = isLearningRuntimeEnabled()
   const courses = await readAcademyCourseIndex()
   const pilot=courses.flatMap(c=>c.versions.filter(v=>v.status==='PUBLISHED' && allowsAssignedPilot(c.code,v.version)).map(v=>({id:v.id,title:c.title+' · '+v.version})))
   return <section className="space-y-4">
@@ -13,7 +15,8 @@ export default async function CoursesPage() {
     <p>Kies een cursusversie voor deelnemers, studievoortgang, eindtoetsen en certificaten.</p>
     <p><Link className="underline" href="/platformbeheer/academy/certificaten">Uitgegeven certificaten</Link></p>
     <Link className="underline" href="/platformbeheer/academy/certificaten/sjablonen">Certificaatsjablonen beheren</Link>
-    <p><a className="underline" href="#nieuwe-opleiding">Nieuwe opleiding</a></p>
+    {writable && <p><a className="underline" href="#nieuwe-opleiding">Nieuwe opleiding</a></p>}
+    {!writable && <p>Alleen bekijken. Publicatie, inschrijvingen en betalingen zijn gesloten.</p>}
     {courses.length === 0 && <p>Er zijn nog geen cursussen.</p>}
     {courses.map(course => <section key={course.id}>
       <h2 className="text-xl font-semibold">{course.code} · {course.title}</h2>
@@ -21,9 +24,11 @@ export default async function CoursesPage() {
         <Link className="inline-flex min-h-11 items-center underline" href={`/platformbeheer/academy/cursussen/${version.id}`}>Versie {version.version}</Link>
       </li>)}</ul>
     </section>)}
-    {pilot.length>0 && <PilotForm paid={paidPilotEnabled()} versions={pilot}/>}
+    {writable && pilot.length>0 && <PilotForm paid={paidPilotEnabled()} versions={pilot}/>}
+    {writable && <>
     <AcademyBundleImport />
     <h2 id="nieuwe-opleiding" className="text-2xl font-bold">Nieuwe opleiding</h2>
     <AcademyCourseEditor />
+    </>}
   </section>
 }

@@ -1,5 +1,7 @@
 # Documentatie WorkMatchr
 
+- [Academy-beheer: alleen-lezen acceptatiecorrectie](academy-admin-read-acceptance.md)
+
 - [Academy · opleidingen maken, beoordelen en rapporteren](release-v3/app-final/academy-management-01.md)
 - [Academy · besluitkaart voor de betaalde pilot](release-v3/app-final/academy-live-pilot-02.md)
 

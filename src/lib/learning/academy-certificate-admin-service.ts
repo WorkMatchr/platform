@@ -1,5 +1,5 @@
 import 'server-only'
-import { isLearningRuntimeEnabled } from './learning-runtime-policy'
+import { isLearningRuntimeEnabled, isAcademyAdminReadEnabled } from './learning-runtime-policy'
 import { Prisma } from '@/generated/prisma/client'
 import { getPrisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/authorization'
@@ -10,8 +10,8 @@ import { certificateDateBoundary, certificateFilterSchema, type CertificateList 
 export class AcademyCertificateAdminError extends Error {
   constructor(public readonly status: number) { super('Certificaatbeheer is niet beschikbaar.'); this.name = 'AcademyCertificateAdminError' }
 }
-async function authorize() {
-  if (!isLearningRuntimeEnabled()) throw new AcademyCertificateAdminError(404)
+async function authorize(readOnly = false) {
+  if (!(readOnly ? isAcademyAdminReadEnabled() : isLearningRuntimeEnabled())) throw new AcademyCertificateAdminError(404)
   const user = await getCurrentUser()
   if (!user) throw new AcademyCertificateAdminError(401)
   try { return await getPlatformOperatorContext(user.id) } catch (error) {
@@ -28,11 +28,11 @@ function auditData(actor: Actor, certificateId: string, action: string, result: 
     action: 'ACADEMY_CERTIFICATE_' + action, metadata: { result } }
 }
 export async function listAcademyCertificateCourses() {
-  await authorize()
+  await authorize(true)
   return getPrisma().learningCourse.findMany({ select: { code: true, title: true }, orderBy: { code: 'asc' } })
 }
 export async function listAcademyCertificates(input: unknown): Promise<CertificateList> {
-  await authorize()
+  await authorize(true)
   const parsed = certificateFilterSchema.safeParse(input)
   if (!parsed.success) throw new AcademyCertificateAdminError(400)
   const filter = parsed.data

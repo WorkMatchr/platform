@@ -1,18 +1,19 @@
 import { getCurrentUser } from '@/lib/authorization'
 import { getPlatformOperatorContext } from '@/lib/platform-admin/platform-admin-authorization'
 import { getPrisma } from '@/lib/prisma'
-import { isLearningRuntimeEnabled } from '@/lib/learning/learning-runtime-policy'
+import { isLearningRuntimeEnabled, isAcademyAdminReadEnabled } from '@/lib/learning/learning-runtime-policy'
 import { currentAcademyAccess } from '@/lib/learning/academy-access-policy'
 import { readLearningMedia } from '@/lib/learning/learning-media-storage'
 export async function GET(_: Request, { params }: { params: Promise<{ key: string }> }) {
   const unavailable = () => new Response('Niet gevonden', { status: 404, headers: { 'Cache-Control': 'no-store' } })
   try {
-    if (!isLearningRuntimeEnabled()) return unavailable()
+    if (!isAcademyAdminReadEnabled()) return unavailable()
     const user = await getCurrentUser()
     if (!user || user.status !== 'ACTIVE') return unavailable()
     const { key } = await params
     let admin = false
     try { await getPlatformOperatorContext(user.id); admin = true } catch { /* Enrollment authorization is still required. */ }
+    if (!admin && !isLearningRuntimeEnabled()) return unavailable()
     if (!admin) {
       const mediaPath = `/learning-media/${key}`
       const allowed = await getPrisma().learningCourseVersion.findFirst({

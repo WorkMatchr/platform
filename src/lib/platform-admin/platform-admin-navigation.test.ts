@@ -6,7 +6,7 @@ import { getPlatformAdminNavigationGroups, platformAdminNavigation, platformAdmi
 describe('platformbeheernavigatie', () => {
   it('groepeert alle afgesproken hoofdonderdelen in vaste volgorde', () => {
     expect(platformAdminNavigationGroups.map((group) => group.label)).toEqual([
-      'Dagelijks beheer', 'Beoordelingen', 'Inzicht', 'Financieel', 'Trading', 'Systeem',
+      'Dagelijks beheer', 'Beoordelingen', 'Inzicht', 'Financieel', 'Trading', 'Systeem', 'Academy',
     ])
     expect(platformAdminNavigation.map((item) => item.label)).toEqual([
       'Dashboard', 'Actiecentrum', 'Organisaties', 'Dienstverleners', 'Opdrachten',
@@ -14,6 +14,7 @@ describe('platformbeheernavigatie', () => {
       'Betrouwbaarheid', 'Trends', 'Rapportages', 'Kennisbeheer',
       'Overzicht', 'Betalingen', 'Facturen', 'Terugbetalingen', 'Marketplace',
       'Toegang', 'Platformbeheerders', 'Instellingen', 'Bedrijfsregels',
+      'Cursussen & resultaten', 'Certificaten', 'Certificaatsjablonen',
     ])
     expect(platformAdminNavigation.map((item) => item.label)).not.toContain('Gebruikers')
     expect(platformAdminNavigationGroups.find((group) => group.label === 'Financieel')?.items.map((item) => item.label)).toContain('Marketplace')

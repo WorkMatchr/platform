@@ -7,12 +7,18 @@ import { Prisma } from '@/generated/prisma/client'
 import { getPrisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/authorization'
 import { getPlatformOperatorContext } from '@/lib/platform-admin/platform-admin-authorization'
-import { isLearningRuntimeEnabled } from './learning-runtime-policy'
+import { isLearningRuntimeEnabled, isAcademyAdminReadEnabled } from './learning-runtime-policy'
 import { parseAuthoringDraft, authoringSchema, canTransition, type AuthoringCourse, type AuthoringState } from './academy-authoring-contract'
 import { createAcademyDefinition } from './academy-course-definition'
 import { readLearningMedia } from './learning-media-storage'
 
 export type AuthoringMetadata = { authoring: { content: AuthoringCourse | AcademyCourseBundle; state: AuthoringState; revision: number; hash: string; reviewedBy?: string; reviewedAt?: string; reviewReason?: string; legalReference?:string }; academy: ReturnType<typeof createAcademyDefinition> }
+export async function requireAcademyReader() {
+  if (!isAcademyAdminReadEnabled()) throw new Error('LEARNING_DISABLED')
+  const user = await getCurrentUser()
+  if (!user) throw new Error('ACCESS_DENIED')
+  return getPlatformOperatorContext(user.id)
+}
 export async function requireAuthor() {
   if (!isLearningRuntimeEnabled()) throw new Error('LEARNING_DISABLED')
   const user = await getCurrentUser()
@@ -34,11 +40,11 @@ export function authoringMetadata(value: unknown): AuthoringMetadata {
 }
 function json(value: unknown) { return value as Prisma.InputJsonValue }
 export async function readAuthoringCourses() {
-  await requireAuthor()
+  await requireAcademyReader()
   return getPrisma().learningCourse.findMany({ orderBy: {title:'asc'}, include: { versions: {orderBy:{createdAt:'desc'}} } })
 }
 export async function readAuthoringVersion(id: string) {
-  await requireAuthor()
+  await requireAcademyReader()
   return getPrisma().learningCourseVersion.findUniqueOrThrow({where:{id},include:{course:true,chapters:{orderBy:{position:'asc'},include:{contentBlocks:{orderBy:{position:'asc'},include:{question:{include:{options:true}}}}}},enrollments:{select:{id:true,status:true,user:{select:{displayName:true}},examAttempts:{select:{score:true,maxScore:true,passed:true,submittedAt:true}}}}}})
 }
 export async function saveAuthoringCourse(raw: unknown, versionId?: string, expectedRevision = 0) {

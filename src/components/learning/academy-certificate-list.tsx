@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 
 const field = 'block min-h-11 w-full min-w-0 rounded-control border border-border bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand-primary'
 const empty: CertificateFilter = { q: '', course: '', status: '', from: '', until: '', page: 1 }
-export function AcademyCertificateList({ courses, initial }: { courses: Array<{code: string;title: string}>; initial: CertificateList }) {
+export function AcademyCertificateList({ courses, initial, readOnly = false }: { readOnly?: boolean; courses: Array<{code: string;title: string}>; initial: CertificateList }) {
   const [filter, setFilter] = useState(empty)
   const [data, setData] = useState(initial)
   const [applied, setApplied] = useState(empty)
@@ -40,9 +40,9 @@ export function AcademyCertificateList({ courses, initial }: { courses: Array<{c
     <p role="status" className="mb-4">{pending ? 'Certificaten ophalen…' : data.total + ' certificaten gevonden. Pagina ' + data.page + ' van ' + data.pageCount + '.'}</p>
     {!data.rows.length && <p>Er zijn geen certificaten die aan deze filters voldoen.</p>}
     <div className="grid min-w-0 gap-4 xl:grid-cols-2" aria-busy={pending}>{data.rows.map(row => <article key={row.id} className="min-w-0 rounded-card border border-border bg-surface p-5 [overflow-wrap:anywhere]">
-      <h3 className="text-lg font-bold"><Link prefetch={false} className="underline focus-visible:outline-2" href={'/platformbeheer/academy/certificaten/' + row.id}>{row.firstName} {row.lastName}</Link></h3>
+      <h3 className="text-lg font-bold">{readOnly ? <span>{row.firstName} {row.lastName}</span> : <Link prefetch={false} className="underline focus-visible:outline-2" href={'/platformbeheer/academy/certificaten/' + row.id}>{row.firstName} {row.lastName}</Link>}</h3>
       <dl className="my-4 space-y-2"><div><dt className="font-semibold">Opleiding</dt><dd>{row.courseTitle}</dd></div><div><dt className="font-semibold">Certificaatnummer</dt><dd>{row.certificateNumber}</dd></div><div><dt className="font-semibold">Behaald op</dt><dd>{certificateDateLabel(row.issuedAt)}</dd></div><div><dt className="font-semibold">Status</dt><dd>{certificateStatusLabel(row.status)}</dd></div></dl>
-      <div className="flex flex-wrap gap-4">{row.status === 'ACTIVE' && <a className="inline-flex min-h-11 items-center underline focus-visible:outline-2" href={'/platformbeheer/academy/certificaten/' + row.id + '/pdf'}>Download certificaat</a>}<Link prefetch={false} className="inline-flex min-h-11 items-center underline focus-visible:outline-2" href={'/certificaat/' + encodeURIComponent(row.certificateNumber)}>Verifieer certificaat</Link></div>
+      {!readOnly && <div className="flex flex-wrap gap-4">{row.status === 'ACTIVE' && <a className="inline-flex min-h-11 items-center underline focus-visible:outline-2" href={'/platformbeheer/academy/certificaten/' + row.id + '/pdf'}>Download certificaat</a>}<Link prefetch={false} className="inline-flex min-h-11 items-center underline focus-visible:outline-2" href={'/certificaat/' + encodeURIComponent(row.certificateNumber)}>Verifieer certificaat</Link></div>}
     </article>)}</div>
     <nav className="my-6 flex flex-wrap gap-3" aria-label="Certificatenpagina's">
       <Button variant="outline" disabled={pending || data.page <= 1} onClick={() => void search({...applied,page:data.page-1})}>Vorige pagina</Button>

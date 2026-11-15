@@ -62,6 +62,11 @@ const operatorNavigationGroups = [
       { href: '/platformbeheer/marketplace/regels', label: 'Bedrijfsregels' },
     ],
   },
+  { key: 'academy', label: 'Academy', tone: 'insight', items: [
+    { href: '/platformbeheer/academy/cursussen', label: 'Cursussen & resultaten' },
+    { href: '/platformbeheer/academy/certificaten', label: 'Certificaten' },
+    { href: '/platformbeheer/academy/certificaten/sjablonen', label: 'Certificaatsjablonen' },
+  ] },
 ] as const
 
 const auditorNavigationGroups = [
@@ -86,6 +91,7 @@ export const platformAdminNavigation = [
   ...operatorNavigationGroups[3].items,
   ...operatorNavigationGroups[4].items,
   ...operatorNavigationGroups[5].items,
+  ...operatorNavigationGroups[6].items,
 ] as const
 
 export type PlatformAdminRoute = (typeof platformAdminNavigation)[number]['href']
