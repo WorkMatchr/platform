@@ -9,7 +9,7 @@ import { saveDesign,duplicateDesign,changeDesignState,selectDesign } from '@/app
 type Row={id:string;name:string;version:number;revision:number;state:string;definition:CertificateDesign}
 type Data={designs:Row[];courses:{id:string;code:string;title:string}[];bindings:{scope:string;designId:string}[]}
 const path='/platformbeheer/academy/certificaten/sjablonen'
-export function CertificateDesigner({data,selected,readOnly=false}:{data:Data;selected?:Row;readOnly?:boolean}){
+export function CertificateDesigner({data,selected,readOnly=false,allowPublication=false,allowMediaUpload=false}:{data:Data;selected?:Row;readOnly?:boolean;allowPublication?:boolean;allowMediaUpload?:boolean}){
  const router=useRouter()
  const [design,setDesign]=useState(selected?.definition??standardCertificateDesign),[name,setName]=useState(selected?.name??'WorkMatchr Learning standaard')
  const [history,setHistory]=useState<CertificateDesign[]>([]),[redo,setRedo]=useState<CertificateDesign[]>([])
@@ -58,10 +58,10 @@ export function CertificateDesigner({data,selected,readOnly=false}:{data:Data;se
   finally{setBusy(false)}
  }
  async function upload(file:File|undefined,target:'background'|'image'){
-  if(!file)return
+  if(!file||!allowMediaUpload)return
   if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>3*1024*1024){setMessage('Kies PNG, JPEG of WebP van maximaal 3 MB. SVG wordt niet ondersteund.');return}
   setBusy(true)
-  try{const form=new FormData();form.set('file',file);const response=await fetch('/platformbeheer/academy/media',{method:'POST',body:form});const result=await response.json();if(!response.ok)throw Error('Upload mislukt.');if(target==='background')change({...design,backgroundImage:result.path});else update({source:result.path})}
+  try{const form=new FormData();form.set('file',file);const response=await fetch('/platformbeheer/academy/certificaten/sjablonen/media',{method:'POST',body:form});const result=await response.json();if(!response.ok)throw Error('Upload mislukt.');if(target==='background')change({...design,backgroundImage:result.path});else update({source:result.path})}
   catch{setMessage('Afbeelding niet opgeslagen. Controleer het bestand en de private mediaopslag.')}
   finally{setBusy(false)}
  }
@@ -88,7 +88,8 @@ export function CertificateDesigner({data,selected,readOnly=false}:{data:Data;se
  <label>Randkleur<input type="color" value={design.borderColor} onChange={e=>change({...design,borderColor:e.target.value})}/></label>
  <label>Randdikte<input className={fieldClassName} type="number" min={0} max={8} value={design.borderWidth} onChange={e=>change({...design,borderWidth:Number(e.target.value)})}/></label>
  </div>
- <label className="block">Achtergrondafbeelding (maximaal 3 MB)<input type="file" accept="image/png,image/jpeg,image/webp" className={fieldClassName} onChange={e=>void upload(e.target.files?.[0],'background')}/></label>
+ <label className="block">Achtergrondafbeelding (maximaal 3 MB)<input disabled={!allowMediaUpload} type="file" accept="image/png,image/jpeg,image/webp" className={fieldClassName} onChange={e=>void upload(e.target.files?.[0],'background')}/></label>
+ {!allowMediaUpload&&<p>Afbeeldingen uploaden is nog niet beschikbaar. Tekst, kleuren, indeling en het ingebouwde voorbeeldlogo kunt u wel gebruiken.</p>}
  {design.backgroundImage&&<Button variant="outline" type="button" onClick={()=>change({...design,backgroundImage:''})}>Achtergrondafbeelding verwijderen</Button>}
  <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={()=>add('text')}>Tekst toevoegen</Button><Button type="button" variant="outline" onClick={()=>add('image')}>Logo / handtekening</Button><Button type="button" variant="outline" onClick={()=>add('decoration')}>Accent toevoegen</Button></div>
  <label className="block">Blok bewerken<select className={fieldClassName} value={chosen} onChange={e=>setChosen(e.target.value)}>{design.elements.map((e,i)=><option key={e.id} value={e.id}>{i+1}. {e.kind==='text'?e.text.slice(0,55):e.kind==='qr'?'QR-code':e.kind==='image'?e.alt:'Decoratief accent'}</option>)}</select></label>
@@ -101,7 +102,7 @@ export function CertificateDesigner({data,selected,readOnly=false}:{data:Data;se
  <div className="grid grid-cols-2 gap-3"><label>Lettertype<select className={fieldClassName} value={block.font} onChange={e=>update({font:e.target.value as typeof block.font})}><option>Helvetica</option><option>Times</option><option>Courier</option></select></label><label>Tekstgrootte<input className={fieldClassName} type="number" min={8} max={60} value={block.fontSize} onChange={e=>update({fontSize:Number(e.target.value)})}/></label><label>Uitlijning<select className={fieldClassName} value={block.align} onChange={e=>update({align:e.target.value as typeof block.align})}><option value="left">Links</option><option value="center">Midden</option><option value="right">Rechts</option></select></label><label>Tekstkleur<input type="color" value={block.color} onChange={e=>update({color:e.target.value})}/></label></div>
  <div className="flex gap-4"><label><input type="checkbox" checked={block.bold} onChange={e=>update({bold:e.target.checked})}/> Vet</label><label><input type="checkbox" checked={block.italic} onChange={e=>update({italic:e.target.checked})}/> Cursief</label></div>
  </>}
- {block.kind==='image'&&<><label className="block">Logo of handtekening uploaden<input className={fieldClassName} type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>void upload(e.target.files?.[0],'image')}/></label><label className="block">Beschrijving afbeelding<input className={fieldClassName} value={block.alt} onChange={e=>update({alt:e.target.value})}/></label><Button variant="outline" onClick={()=>update({source:'WORKMATCHR_LOGO',alt:'WorkMatchr Learning'})}>WorkMatchr-logo gebruiken</Button></>}
+ {block.kind==='image'&&<><label className="block">Logo of handtekening uploaden<input className={fieldClassName} disabled={!allowMediaUpload} type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>void upload(e.target.files?.[0],'image')}/></label><label className="block">Beschrijving afbeelding<input className={fieldClassName} value={block.alt} onChange={e=>update({alt:e.target.value})}/></label><Button variant="outline" onClick={()=>update({source:'WORKMATCHR_LOGO',alt:'WorkMatchr Learning'})}>WorkMatchr-logo gebruiken</Button></>}
  {block.kind==='decoration'&&<label>Accentkleur<input type="color" value={block.color} onChange={e=>update({color:e.target.value})}/></label>}
  {block.kind!=='qr'&&<Button variant="outline" onClick={()=>{const elements=design.elements.filter(e=>e.id!==chosen);change({...design,elements});setChosen(elements[0]?.id??'')}}>Blok verwijderen</Button>}
  </div>}
@@ -109,7 +110,8 @@ export function CertificateDesigner({data,selected,readOnly=false}:{data:Data;se
  {!validation.success&&<ul role="alert" className="text-sm text-error">{[...new Set(validation.error.issues.map(i=>i.message))].map(m=><li key={m}>{m}</li>)}</ul>}
  <Button disabled={!validation.success||!name.trim()} onClick={()=>operation(()=>saveDesign({id:selected?.id,revision:selected?.revision??0,name,definition:design}))}>Concept opslaan</Button>
  </fieldset>
- {!editable&&<p>Deze versie staat vast. Kies ‘Nieuwe conceptversie’ om het ontwerp te wijzigen.</p>}
+ {!editable&&<p>{readOnly?'U kunt dit sjabloon alleen bekijken. Bewerken is nog niet vrijgegeven.':'Deze versie staat vast. Kies ‘Nieuwe conceptversie’ om het ontwerp te wijzigen.'}</p>}
+ {!allowPublication&&<p>U kunt een concept ontwerpen en bekijken zodra bewerken is vrijgegeven. Activeren, koppelen en echte certificaten uitgeven blijven gesloten.</p>}
  </section>
  <section className="min-w-0 space-y-3" aria-label="Certificaatvoorbeeld">
  <h2 className="text-xl font-semibold">Livevoorbeeld — geen geldig certificaat</h2>
@@ -118,7 +120,7 @@ export function CertificateDesigner({data,selected,readOnly=false}:{data:Data;se
  {pdf&&<><Image unoptimized src={image} width={1263} height={893} alt="Certificaatvoorbeeld met synthetische gegevens; geen geldig certificaat" className="h-auto w-full rounded-card border border-border bg-white"/><a href={pdf} download="Voorbeeld-certificaat.pdf" className="inline-flex min-h-11 items-center rounded-control px-3 underline focus-visible:outline-2">Voorbeeld-PDF downloaden</a></>}
  </section>
  </div>
- {!readOnly&&selected&&<section className="space-y-3 rounded-card border border-border p-4"><h2 className="text-xl font-semibold">Review en publicatie</h2><p>Controleer tekst, afbeeldingen, lange namen en afdrukbaarheid. Activering van een nieuwe versie vervangt de vorige versie voor toekomstige uitgiften op bestaande koppelingen. Bestaande certificaten blijven gelijk.</p><label className="block">Onderbouwing<textarea className={fieldClassName} value={reason} minLength={10} maxLength={500} onChange={e=>setReason(e.target.value)}/></label><div className="flex flex-wrap gap-2">{(['DRAFT','REVIEW','APPROVED','ACTIVE','ARCHIVED'] as const).filter(s=>canTransitionDesign(selected.state as DesignState,s)).map(s=><Button key={s} variant="outline" disabled={busy||dirty||reason.trim().length<10} onClick={()=>operation(()=>changeDesignState(selected.id,selected.revision,s,reason))}>Naar {designStateLabels[s]}</Button>)}</div></section>}
- <section className="space-y-3 rounded-card border border-border p-4"><h2 className="text-xl font-semibold">Sjabloon per e-learning</h2><p>Zonder eigen koppeling gebruikt een cursus de globale standaard. Tot een ontworpen standaard expliciet is geactiveerd en gekoppeld, blijft de bestaande certificaatweergave gelden.</p>{[{id:'GLOBAL',code:'Standaard',title:'Alle e-learnings'},...data.courses].map(c=><label key={c.id} className="block">{c.code} — {c.title}<select className={fieldClassName} disabled={readOnly||busy||dirty} value={data.bindings.find(b=>b.scope===c.id)?.designId??''} onChange={e=>operation(()=>selectDesign(c.id,e.target.value||null))}><option value="">{c.id==='GLOBAL'?'Bestaande certificaatweergave':'Gebruik globale standaard'}</option>{data.designs.filter(d=>d.state==='ACTIVE').map(d=><option key={d.id} value={d.id}>{d.name} · versie {d.version}</option>)}</select></label>)}</section>
+ {!readOnly&&allowPublication&&selected&&<section className="space-y-3 rounded-card border border-border p-4"><h2 className="text-xl font-semibold">Review en publicatie</h2><p>Controleer tekst, afbeeldingen, lange namen en afdrukbaarheid. Activering van een nieuwe versie vervangt de vorige versie voor toekomstige uitgiften op bestaande koppelingen. Bestaande certificaten blijven gelijk.</p><label className="block">Onderbouwing<textarea className={fieldClassName} value={reason} minLength={10} maxLength={500} onChange={e=>setReason(e.target.value)}/></label><div className="flex flex-wrap gap-2">{(['DRAFT','REVIEW','APPROVED','ACTIVE','ARCHIVED'] as const).filter(s=>canTransitionDesign(selected.state as DesignState,s)).map(s=><Button key={s} variant="outline" disabled={busy||dirty||reason.trim().length<10} onClick={()=>operation(()=>changeDesignState(selected.id,selected.revision,s,reason))}>Naar {designStateLabels[s]}</Button>)}</div></section>}
+ <section className="space-y-3 rounded-card border border-border p-4"><h2 className="text-xl font-semibold">Sjabloon per e-learning</h2><p>Zonder eigen koppeling gebruikt een cursus de globale standaard. Tot een ontworpen standaard expliciet is geactiveerd en gekoppeld, blijft de bestaande certificaatweergave gelden.</p>{[{id:'GLOBAL',code:'Standaard',title:'Alle e-learnings'},...data.courses].map(c=><label key={c.id} className="block">{c.code} — {c.title}<select className={fieldClassName} disabled={readOnly||!allowPublication||busy||dirty} value={data.bindings.find(b=>b.scope===c.id)?.designId??''} onChange={e=>operation(()=>selectDesign(c.id,e.target.value||null))}><option value="">{c.id==='GLOBAL'?'Bestaande certificaatweergave':'Gebruik globale standaard'}</option>{data.designs.filter(d=>d.state==='ACTIVE').map(d=><option key={d.id} value={d.id}>{d.name} · versie {d.version}</option>)}</select></label>)}</section>
  </div>
 }

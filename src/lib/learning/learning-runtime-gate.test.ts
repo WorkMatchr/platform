@@ -12,6 +12,7 @@ afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks() })
 it.each([undefined, '', 'false', 'TRUE', '1'])('weigert ongeldige of ontbrekende vrijgave %s zonder database/mail', async value => {
   vi.stubEnv('LEARNING_RUNTIME_ENABLED', value)
   vi.stubEnv('ACADEMY_ADMIN_READ_ENABLED', 'true')
+  vi.stubEnv('ACADEMY_CERTIFICATE_DESIGN_ENABLED', 'true')
   const send = vi.fn()
   expect(isLearningRuntimeEnabled()).toBe(false)
   const empty = { claimed: 0, sent: 0, retry: 0, failed: 0 }

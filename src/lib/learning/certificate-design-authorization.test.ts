@@ -1,6 +1,7 @@
 import { it,expect,vi } from 'vitest'
 const mock=vi.hoisted(()=>({authorize:vi.fn(),db:vi.fn()}))
 vi.mock('./academy-authoring-service',()=>({requireAuthor:mock.authorize,requireAcademyReader:mock.authorize}))
+vi.mock('./certificate-design-authorization',()=>({requireCertificateDesigner:mock.authorize}))
 vi.mock('@/lib/prisma',()=>({getPrisma:mock.db}))
 import {listCertificateDesigns,saveCertificateDesign,duplicateCertificateDesign,bindCertificateDesign,transitionCertificateDesign} from './certificate-design-service'
 it.each([

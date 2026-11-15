@@ -9,3 +9,8 @@ export function isLearningRuntimeEnabled() {
 export function isAcademyAdminReadEnabled() {
   return isLearningRuntimeEnabled() || (isPreviewInfrastructureAccepted() && process.env.ACADEMY_ADMIN_READ_ENABLED === 'true')
 }
+
+// Draft template editing never enables course publication, binding or issuance.
+export function isAcademyCertificateDesignEnabled() {
+  return isLearningRuntimeEnabled() || (isAcademyAdminReadEnabled() && process.env.ACADEMY_CERTIFICATE_DESIGN_ENABLED === 'true')
+}

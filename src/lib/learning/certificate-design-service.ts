@@ -7,6 +7,8 @@ import { z } from 'zod'
 import { Prisma } from '@/generated/prisma/client'
 import { getPrisma } from '@/lib/prisma'
 import { requireAuthor, requireAcademyReader } from './academy-authoring-service'
+import { requireCertificateDesigner } from './certificate-design-authorization'
+import { isLearningRuntimeEnabled } from './learning-runtime-policy'
 import { canTransitionDesign, designSchema, designStates, demoCertificateValues, type DesignState } from './certificate-design-contract'
 import { certificateDesignChecksum, renderCertificateDesign } from './certificate-design-pdf'
 const idSchema=z.string().uuid()
@@ -28,11 +30,13 @@ export async function listCertificateDesigns(){
  return {designs:designs.map(d=>({...d,createdAt:d.createdAt.toISOString(),reviewedAt:d.reviewedAt?.toISOString()??null,definition:designSchema.parse(d.definition)})),courses,bindings:bindings.map(b=>({scope:b.scope,designId:b.designId}))}
 }
 export async function saveCertificateDesign(raw:unknown){
- const actor=await requireAuthor()
+ const actor=await requireCertificateDesigner()
  const input=z.object({id:idSchema.optional(),revision:z.number().int().nonnegative(),name:z.string().trim().min(1).max(160),definition:designSchema}).strict().parse(raw)
  // Pin the bundled logo in the existing immutable media store, so later branding changes
  // cannot change an approved template or an already issued certificate.
- if(input.definition.elements.some(e=>e.kind==='image'&&e.source==='WORKMATCHR_LOGO')){
+ // Closed-mode drafts can retain the bundled preview logo without provisioning storage.
+ // They cannot be activated or bound. Full authoring still pins the asset as before.
+ if(isLearningRuntimeEnabled()&&input.definition.elements.some(e=>e.kind==='image'&&e.source==='WORKMATCHR_LOGO')){
   const logo=await readFile(path.join(process.cwd(),'public','branding','workmatchr-logo.png'))
   const source=await saveLearningMedia(new File([logo],'workmatchr-logo.png',{type:'image/png'}))
   input.definition.elements=input.definition.elements.map(e=>e.kind==='image'&&e.source==='WORKMATCHR_LOGO'?{...e,source}:e)
@@ -49,7 +53,7 @@ export async function saveCertificateDesign(raw:unknown){
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable})
 }
 export async function duplicateCertificateDesign(id:string,newVersion:boolean){
- const actor=await requireAuthor();idSchema.parse(id)
+ const actor=await requireCertificateDesigner();idSchema.parse(id)
  return getPrisma().$transaction(async tx=>{
   await lock(tx)
   const old=await tx.learningCertificateDesign.findUniqueOrThrow({where:{id}})

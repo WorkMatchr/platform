@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "d77f2e7cde6805e451c66ee1203251770e9ceccb",
+  "files": [
+    {
+      "file": "content/academy/release-07/WL-001_COURSE_1.2-r07_DRAFT.json",
+      "code": "WL-001",
+      "version": "1.2-r07",
+      "sha256": "c2e110204d229dd92287e02e390b717d36febb4038bf47f59ab38bd3b65b970a"
+    },
+    {
+      "file": "content/academy/release-07/WL-002_COURSE_1.3-r07_DRAFT.json",
+      "code": "WL-002",
+      "version": "1.3-r07",
+      "sha256": "5022af4af0fa30936e8351dbd64e35a70e4009e2cc57e27fe21be03e7861e6d9"
+    },
+    {
+      "file": "content/academy/release-07/WL-003_COURSE_1.1-r07_DRAFT.json",
+      "code": "WL-003",
+      "version": "1.1-r07",
+      "sha256": "ec7d6286b60d938ccbe6a4b7b47988e5c2b6e0c67036ba63675b994aa208b5ce"
+    }
+  ]
+}

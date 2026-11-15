@@ -8,6 +8,7 @@ const types={webp:'image/webp'} as const
 type Extension=keyof typeof types
 function configuration(){const environment=process.env.VERCEL_ENV;const storeId=process.env.LEARNING_MEDIA_BLOB_STORE_ID;if(!storeId||!['preview','production'].includes(environment??'')||process.env.LEARNING_MEDIA_BLOB_ENVIRONMENT!==environment||!/^[A-Za-z0-9_-]{8,128}$/.test(storeId))throw Error('MEDIA_STORAGE_NOT_CONFIGURED');return {storeId}}
 function local(){return !process.env.VERCEL&&['test','development'].includes(process.env.NODE_ENV??'')}
+export function isLearningMediaStorageConfigured(){if(local())return true;try{configuration();return true}catch{return false}}
 function parseKey(key:string){if(!/^[a-f0-9]{64}\.(webp)$/.test(key))throw Error('INVALID_MEDIA_KEY');return key.split('.')[1] as Extension}
 const hash=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex')
 export async function prepareLearningMedia(file:File){
