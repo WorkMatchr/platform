@@ -1,5 +1,7 @@
 # Documentatie WorkMatchr
 
+- [Geïntegreerde Academy-beheercorrectie en productieprocedure](academy-admin-integration.md)
+
 - [Academy: cursusconcepten bewerken bij gesloten leeromgeving](academy-course-draft-editing.md)
 
 - [Academy-beheer: bestaande cursusinhoud en conceptcertificaten](academy-admin-content-repair.md)

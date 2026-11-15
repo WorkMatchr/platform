@@ -85,6 +85,77 @@ De bestaande productiecode `d77f2e7` kan deze conceptbundels al lezen. De afzond
 
 Er is geen toestemming voor een van deze productiehandelingen uit de lokale voorbereidingsopdracht afgeleid.
 
+## Gerichte productieacceptatie: certificaatvoorbeeld en cursusinzage
+
+Uitgevoerd op 15 november 2026, afzonderlijke correctietak `codex/academy-preview-acceptance`, op basis van `06a6cb3aee4497286ea2f1ab9b646185c8a9df31`. De navigatiecorrectie en andere lokale branches zijn niet meegenomen. Deze aanvulling vervangt uitsluitend de oudere buildstatus hierboven; de oorspronkelijke acceptatie blijft als historie staan.
+
+### Oorzaak en correctie
+
+De previewroute maakt eerst een PDF en rasteriseert die met PDF.js. PDF.js importeert zijn worker dynamisch. Het oorspronkelijke Next.js-bestandsoverzicht voor deze route bevatte 339 bestanden, maar geen `pdf.worker.mjs`. Een geïsoleerde kopie van uitsluitend die verpakte bestanden reproduceerde: `Setting up fake worker failed: Cannot find module .../pdf.worker.mjs`. De renderer werkt wel vanuit volledige `node_modules`; daarom ontdekten de eerdere rendererproeven deze verpakkingsfout niet.
+
+De route neemt nu de bestaande PDF.js-buildbestanden expliciet mee via `outputFileTracingIncludes`, evenals het ingebouwde logo. Het nieuwe pakket bevat 348 bestanden en rendert zelfstandig een synthetische PDF naar PNG. Er is geen dependency-upgrade of nieuwe opslagvoorziening. De oorspronkelijke live-exceptie was door de generieke catch niet gelogd en kon achteraf niet worden opgehaald: de verpakkingsfout is aantoonbaar gereproduceerd en hersteld, definitieve bevestiging op de productiehost vereist de afzonderlijk goedgekeurde uitrol.
+
+De foutafhandeling onderscheidt nu geweigerde beheerinzage (403), ontbrekend/ongeldig ontwerp (400/422), te groot ontwerp (413), overlap, ontbrekende afbeelding, niet-ondersteunde lettertekens, tekst die niet past, een onbeschikbare rechtencontrole en een PDF-generatiefout (503). Interne foutdetails en ingevulde tekst worden niet gelogd of teruggegeven. Wanneer uitsluitend PNG-rendering faalt, blijft de gemaakte PDF beschikbaar met een specifieke melding. Alle antwoorden zijn `private, no-store`.
+
+Cursusinzage toont leesbare tekst in plaats van grijze uitgeschakelde invulvelden. Hoofdstukken, lessen en vragen zijn selecteerbaar met beschrijvende namen en vorige-/volgende-knoppen. Certificaattype krijgt een begrijpelijke naam, met behoud van de technische versie. Cursusinhoud, antwoordsleutels, opgeslagen sjabloonnamen, financiële code en de 105 migraties zijn niet gewijzigd.
+
+### Read-only productiecontrole
+
+Geen import of databasewijziging uitgevoerd. Op het controlemoment verwees het productiedomein nog naar `d77f2e7cde6805e451c66ee1203251770e9ceccb` (`dpl_59ZDiDDHbi9ix8TUPQKCgxmAx9am`); een eerdere voorbereide correctie is daarmee niet automatisch als uitgerold aangemerkt.
+
+| Cursusversie | Status | Hoofdstukken | Inhoudsblokken | Gekoppelde kennisvragen | Eindtoetsvragen |
+| --- | --- | ---: | ---: | ---: | ---: |
+| WL-001 1.2-r07 | DRAFT | 10 | 457 | 214 | 50 |
+| WL-002 1.3-r07 | DRAFT | 10 | 342 | 90 | 50 |
+| WL-003 1.1-r07 | DRAFT | 10 | 321 | 90 | 50 |
+
+Kennisvragen zijn geteld via unieke `LearningContentBlock.questionId` binnen de hoofdstukken van de betreffende versie. Inhoudsblokken bevatten naast tekst ook andere lesonderdelen; dit aantal is geen aantal afzonderlijke opleidingen of lessen. De volledige broninhoud en antwoordkoppelingen zijn daarnaast met dezelfde Git-bundels in PostgreSQL gecontroleerd.
+
+### Definitieve lokale resultaten
+
+| Controle | Resultaat |
+| --- | --- |
+| Gerichte unit-, component-, autorisatie- en PDF-regressies | **PASS: 85/85, 17 bestanden, 0 overgeslagen** |
+| PostgreSQL 18, bestaande 105 migraties, drie gesloten concepten | **PASS: 5/5, 0 overgeslagen** |
+| Concept opslaan, aanpassen, heropenen, oude revisie weigeren, PDF én PNG | **PASS via bestaande services op PostgreSQL** |
+| Historie/conflictrollback/idempotente cursusoverdracht/tenant- en rolafscherming | **PASS** |
+| Werkelijke HTTP-route in lokale productiebuild, Better Auth-testsessies | **PASS: 11 gerichte controles** |
+| Verpakt previewonderdeel zonder volledige ontwikkelinstallatie | **PASS: één pagina en PNG uit 348 getraceerde bestanden** |
+| `npm run build`, inclusief TypeScript | **PASS**, Node 25.6.1 / Next.js 16.4.3; drie bestaande tracingwaarschuwingen in de kennisbronmanifestcode |
+| `npm run lint -- --ignore-pattern .local-storage/**` | **PASS: 0 fouten, 4 bestaande waarschuwingen in ongewijzigde authcomponenten** |
+| Visuele browserbediening, mobiel en screenshots van beheer | **BLOCKED**: in-appbrowser niet beschikbaar; native Edge-appgoedkeuring liep na 300 seconden af |
+| Productie-uitrol en productieacceptatie van deze correctie | **Niet uitgevoerd; afzonderlijk akkoord vereist** |
+
+De HTTP-proef bewijst 403 zonder sessie, bij een andere organisatie en bij verkeerde origin; 422 bij ontbrekend ontwerp; 200 met geldige PDF/PNG voor de bevoegde beheerder; heropenen van het bewerkte concept en alle drie cursuspagina's. De onbevoegde pagina-aanvraag retourneert een door Next.js gestreamde redirect, zonder conceptgegevens (HTTP 200 met `NEXT_REDIRECT`, geen onterechte PASS op basis van alleen de statuscode). Inschrijvingen, uitgegeven certificaten, aankopen en credittransacties blijven vóór en na deze proef exact nul. Publicatie, sjabloonkoppeling en echte uitgifte blijven gesloten met `LEARNING_RUNTIME_ENABLED=false`.
+
+De lokale HTTP-harnas kreeg eerst een UUID/varchar-parameterconflict in de synthetische accountfixture en daarna een te strikte verwachting van een 307 bij een gestreamde redirect. Beide proefproblemen zijn gecorrigeerd; er is hiervoor geen applicatieautorisatie gewijzigd. De eerste browserpoging liep vast op appgoedkeuring; de tijdelijke database is ook na die timeout opgeruimd. De laatste volledige HTTP-proef en alle eigen PostgreSQL-containers zijn aantoonbaar afgesloten/opgeruimd. Geen echte gebruikers of provideracties gebruikt.
+
+Herhaalbare gerichte controles:
+
+```text
+npm run build
+node scripts/acceptance/academy-certificate-package.mjs
+python scripts/acceptance/academy-students/run.py --admin-repair
+```
+
+Bewijs in deze werkmap: `.local-storage/tests.log`, `build.log`, `lint.log`, `http-results.json`, `synthetic-preview.pdf`, `synthetic-preview.png` en `academy-students-929602a681364c2283203cba0a0cf034/`. Het PNG-bestand is de echte rasterisatie van het synthetische PDF-voorbeeld, geen browserscreenshot. Lokale proefbestanden en tijdelijke accountgegevens worden niet gecommit. De eerste lintpoging nam gekopieerde buildartefacten onder `.local-storage` mee; de definitieve lint sluit uitsluitend die lokale proefartefacten uit.
+
+**Besluit:** technische correctie lokaal PASS; volledige gebruikersacceptatie nog BLOCKED op browserbediening en de niet-uitgevoerde productie-uitrol. Geen commerciële opening. Na afzonderlijk deploymentakkoord zijn op de exacte uitgerolde SHA nog nodig: bevoegd concept openen/bewerken/opslaan/heropenen/livevoorbeeld, inhoudsnavigatie desktop/mobiel en controle dat studenten en echte uitgifte gesloten blijven.
+
+Aanvullend gewijzigde bestanden ten opzichte van `06a6cb3a`:
+
+- `next.config.ts`
+- `scripts/acceptance/academy-certificate-package.mjs`
+- `src/app/platformbeheer/academy/certificaten/sjablonen/preview/route.ts`
+- `src/app/platformbeheer/academy/certificaten/sjablonen/preview/route.test.ts`
+- `src/components/learning/academy-bundle-editor.tsx`
+- `src/components/learning/academy-bundle-readability.test.tsx`
+- `src/components/learning/certificate-designer.tsx`
+- `src/lib/learning/certificate-design-error.ts`
+- `src/lib/learning/certificate-design-pdf.ts`
+- `src/lib/learning/academy-admin-repair.integration.test.ts`
+- `docs/academy-admin-content-repair.md`
+
 ## Gewijzigde bestanden
 
 - `.env.example`
