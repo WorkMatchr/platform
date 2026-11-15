@@ -19,7 +19,8 @@ const nextConfig: NextConfig = {
   },
   serverExternalPackages: ['pdfjs-dist', '@napi-rs/canvas', 'sharp'],
   outputFileTracingIncludes: {
-    '/platformbeheer/academy/certificaten/sjablonen/preview': ['./node_modules/pdfjs-dist/standard_fonts/**/*', './node_modules/@napi-rs/canvas/**/*', './node_modules/@napi-rs/canvas-linux-x64-gnu/**/*'],
+    // PDF.js loads its worker dynamically; it is not discovered by file tracing.
+    '/platformbeheer/academy/certificaten/sjablonen/preview': ['./node_modules/pdfjs-dist/legacy/build/**/*', './node_modules/pdfjs-dist/standard_fonts/**/*', './node_modules/@napi-rs/canvas/**/*', './node_modules/@napi-rs/canvas-linux-x64-gnu/**/*', './public/branding/workmatchr-logo.png'],
     '/organisatie/*': ['./node_modules/sharp/**/*', './node_modules/@img/sharp-linux-x64/**/*', './node_modules/@img/sharp-libvips-linux-x64/**/*'],
     '/wijzers/*/pdf': ['./public/branding/workmatchr-logo.png'],
     '/mijn-arbo-wijzers/*/pdf': ['./public/branding/workmatchr-logo.png'],

@@ -6,6 +6,7 @@ import PDFDocument from 'pdfkit'
 import QRCode from 'qrcode'
 import { designSchema, fillCertificateText, type CertificateValues, type CertificateDesign } from './certificate-design-contract'
 import { readLearningMedia } from './learning-media-storage'
+import { CertificateDesignError } from './certificate-design-error'
 
 export function certificateDesignChecksum(raw:unknown) {
  return createHash('sha256').update(JSON.stringify(designSchema.parse(raw))).digest('hex')
@@ -15,11 +16,13 @@ export function certificateFont(e:Extract<CertificateDesign['elements'][number],
  return e.font+(e.bold?(e.italic?'-BoldOblique':'-Bold'):(e.italic?'-Oblique':''))
 }
 async function imageBytes(source:string) {
- if(source==='WORKMATCHR_LOGO')return readFile(path.join(process.cwd(),'public','branding','workmatchr-logo.png'))
+ try {
+ if(source==='WORKMATCHR_LOGO')return await readFile(path.join(process.cwd(),'public','branding','workmatchr-logo.png'))
  const found=await readLearningMedia(source.replace('/learning-media/',''))
  if(!found || found.mediaType!=='image/webp')throw Error('Een afbeelding ontbreekt of is gewijzigd.')
  const {default:sharp}=await import('sharp')
- return sharp(found.bytes).png().toBuffer()
+ return await sharp(found.bytes).png().toBuffer()
+ } catch { throw new CertificateDesignError('ASSET_UNAVAILABLE') }
 }
 export async function renderCertificateDesign(raw:unknown,values:CertificateValues,preview=true,correctionNotice?:string,issuedAt=new Date('2000-01-01T00:00:00Z')) {
  const design=designSchema.parse(raw)
@@ -42,12 +45,12 @@ export async function renderCertificateDesign(raw:unknown,values:CertificateValu
   if(e.kind==='text'){
    const text=fillCertificateText(e.text,values).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,' ')
    // The existing bundled PDF standard fonts use WinAnsi, never silently drop glyphs.
-   if(/[^\u0020-\u007e\u00a0-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u20ac\n\r]/.test(text))throw Error('Een teken wordt niet ondersteund door dit lettertype. Gebruik een ondersteund teken.')
+   if(/[^\u0020-\u007e\u00a0-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u20ac\n\r]/.test(text))throw new CertificateDesignError('UNSUPPORTED_CHARACTER')
    doc.font(certificateFont(e))
    let size=e.fontSize
    while(size>8){doc.fontSize(size);if(doc.heightOfString(text,{width:e.width,align:e.align})<=e.height && text.split(/\s+/).every(w=>doc.widthOfString(w)<=e.width))break;size-=0.5}
    doc.fontSize(size)
-   if(doc.heightOfString(text,{width:e.width,align:e.align})>e.height || text.split(/\s+/).some(w=>doc.widthOfString(w)>e.width))throw Error('Tekst past niet. Vergroot het tekstblok of verkort de tekst.')
+   if(doc.heightOfString(text,{width:e.width,align:e.align})>e.height || text.split(/\s+/).some(w=>doc.widthOfString(w)>e.width))throw new CertificateDesignError('TEXT_OVERFLOW')
    const mark=doc.markStructureContent('P')
    doc.fillColor(e.color).text(text,e.x,e.y,{width:e.width,align:e.align})
    doc.endMarkedContent();structure.push(doc.struct('P',{},mark))

@@ -34,7 +34,7 @@ export function CertificateDesigner({data,selected,readOnly=false,allowPublicati
  useEffect(()=>{
   let url='',imageUrl='';const controller=new AbortController()
   const timer=setTimeout(async()=>{
-   if(!designSchema.safeParse(design).success){setPreviewError('Corrigeer eerst de ontwerpvelden.');setPdf('');return}
+   if(!designSchema.safeParse(design).success){setPreviewError('Corrigeer eerst de ontwerpvelden.');setPdf('');setImage('');setPreviewBusy(false);return}
    setPreviewBusy(true);setPreviewError('');setPdf('');setImage('')
    try{
     const response=await fetch(path+'/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(design),signal:controller.signal})
@@ -42,7 +42,9 @@ export function CertificateDesigner({data,selected,readOnly=false,allowPublicati
     const result=await response.json()
     const blob=(base64:string,type:string)=>new Blob([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],{type})
     if(controller.signal.aborted)return
-    url=URL.createObjectURL(blob(result.pdf,'application/pdf'));imageUrl=URL.createObjectURL(blob(result.image,'image/png'));setPdf(url);setImage(imageUrl)
+    url=URL.createObjectURL(blob(result.pdf,'application/pdf'))
+    if(result.image)imageUrl=URL.createObjectURL(blob(result.image,'image/png'))
+    setPdf(url);setImage(imageUrl);setPreviewError(result.warning??'')
    }catch(error){if(!controller.signal.aborted)setPreviewError(error instanceof Error?error.message:'Voorbeeld niet beschikbaar.')}
    finally{if(!controller.signal.aborted)setPreviewBusy(false)}
   },600)
@@ -117,7 +119,7 @@ export function CertificateDesigner({data,selected,readOnly=false,allowPublicati
  <h2 className="text-xl font-semibold">Livevoorbeeld — geen geldig certificaat</h2>
  <p className="text-sm text-text-secondary">Synthetische voorbeeldgegevens. Het voorbeeld gebruikt exact dezelfde PDF-weergave als de download. Tekst verkleint zo nodig binnen het gekozen blok; onleesbare of overlappende inhoud wordt geweigerd.</p>
  {previewBusy&&<p role="status">Voorbeeld wordt bijgewerkt…</p>}{previewError&&<p role="alert">{previewError}</p>}
- {pdf&&<><Image unoptimized src={image} width={1263} height={893} alt="Certificaatvoorbeeld met synthetische gegevens; geen geldig certificaat" className="h-auto w-full rounded-card border border-border bg-white"/><a href={pdf} download="Voorbeeld-certificaat.pdf" className="inline-flex min-h-11 items-center rounded-control px-3 underline focus-visible:outline-2">Voorbeeld-PDF downloaden</a></>}
+ {pdf&&<>{image&&<Image unoptimized src={image} width={1263} height={893} alt="Certificaatvoorbeeld met synthetische gegevens; geen geldig certificaat" className="h-auto w-full rounded-card border border-border bg-white"/>}<a href={pdf} download="Voorbeeld-certificaat.pdf" className="inline-flex min-h-11 items-center rounded-control px-3 underline focus-visible:outline-2">Voorbeeld-PDF downloaden</a></>}
  </section>
  </div>
  {!readOnly&&allowPublication&&selected&&<section className="space-y-3 rounded-card border border-border p-4"><h2 className="text-xl font-semibold">Review en publicatie</h2><p>Controleer tekst, afbeeldingen, lange namen en afdrukbaarheid. Activering van een nieuwe versie vervangt de vorige versie voor toekomstige uitgiften op bestaande koppelingen. Bestaande certificaten blijven gelijk.</p><label className="block">Onderbouwing<textarea className={fieldClassName} value={reason} minLength={10} maxLength={500} onChange={e=>setReason(e.target.value)}/></label><div className="flex flex-wrap gap-2">{(['DRAFT','REVIEW','APPROVED','ACTIVE','ARCHIVED'] as const).filter(s=>canTransitionDesign(selected.state as DesignState,s)).map(s=><Button key={s} variant="outline" disabled={busy||dirty||reason.trim().length<10} onClick={()=>operation(()=>changeDesignState(selected.id,selected.revision,s,reason))}>Naar {designStateLabels[s]}</Button>)}</div></section>}

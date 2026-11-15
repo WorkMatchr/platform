@@ -11,6 +11,7 @@ import { readAcademyCourseIndex } from './academy-course-results'
 import { saveCertificateDesign, duplicateCertificateDesign, listCertificateDesigns, transitionCertificateDesign, bindCertificateDesign } from './certificate-design-service'
 import { standardCertificateDesign, demoCertificateValues } from './certificate-design-contract'
 import { renderCertificateDesign } from './certificate-design-pdf'
+import { certificatePreviewPng } from './certificate-design-preview'
 import { isLearningRuntimeEnabled } from './learning-runtime-policy'
 
 const state = vi.hoisted(() => ({ actor: '' }))
@@ -106,6 +107,7 @@ describe.skipIf(process.env.ACADEMY_ADMIN_REPAIR_TEST !== '1')('isolated Academy
     expect(await db.learningCertificateDesign.findUnique({ where: { id: created.id } })).toMatchObject({ checksum: saved.checksum, revision: saved.revision })
     const preview = await renderCertificateDesign(saved.definition, demoCertificateValues, true)
     expect(Buffer.from(preview).subarray(0, 4).toString()).toBe('%PDF')
+    expect((await certificatePreviewPng(preview)).subarray(1, 4).toString()).toBe('PNG')
     await expect(transitionCertificateDesign(created.id, saved.revision, 'REVIEW', 'Synthetic review disabled')).rejects.toThrow('LEARNING_DISABLED')
     await expect(bindCertificateDesign('GLOBAL', created.id)).rejects.toThrow('LEARNING_DISABLED')
   })

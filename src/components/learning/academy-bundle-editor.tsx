@@ -28,6 +28,18 @@ const choices: Record<string, string[]> = {
   certificateTemplateVersion: ['ACADEMY-CERT-2.0', 'ACADEMY-CERT-1.0', 'WL-001-CERT-1.0'],
 }
 const fixed = new Set(['code', 'courseCode', 'slug', 'questionCode', 'version', 'position', 'chapterNumber', 'formatVersion', 'contentStatus', 'futureLearningBenefit', 'reviewFlags', 'reviewStage', 'bankVersion', 'programVersion', 'selectionPolicyVersion', 'consentVersion', 'annualCheckVersion', 'annualConsentVersion', 'programCode', 'questionCount', 'passingPercentage', 'courseVersion', 'correctAnswer'])
+const certificateNames: Record<string, string> = {
+  'ACADEMY-CERT-2.0': 'Academy-certificaat van afronding — versie 2',
+  'ACADEMY-CERT-1.0': 'Academy-certificaat van afronding — versie 1',
+  'WL-001-CERT-1.0': 'Certificaat RI&E in de praktijk — versie 1',
+}
+
+function ReadableValue({ value, label, field }: { value: Json; label: string; field?: string }) {
+  if (Array.isArray(value)) return <section className="space-y-2"><h4 className="font-semibold">{label}</h4>{value.length ? <ol className="list-decimal space-y-3 pl-5">{value.map((item, at) => <li key={at}><ReadableValue value={item} label={`${label} ${at + 1}`} /></li>)}</ol> : <p>Niet ingevuld.</p>}</section>
+  if (value && typeof value === 'object') return <div className="space-y-4">{Object.entries(value).map(([key, item]) => <ReadableValue key={key} field={key} label={labels[key] ?? key} value={item} />)}</div>
+  const display = value === null ? 'Niet ingesteld' : typeof value === 'boolean' ? (value ? 'Ja' : 'Nee') : String(value)
+  return <div className="min-w-0"><h4 className="text-sm font-semibold text-text-secondary">{label}</h4><p className="whitespace-pre-wrap break-words leading-relaxed">{field === 'certificateTemplateVersion' ? certificateNames[display] ?? 'Certificaat van cursusafronding' : display || 'Niet ingevuld.'}</p>{field === 'certificateTemplateVersion' && <p className="text-sm text-text-secondary">Technische versie: {display}</p>}</div>
+}
 
 function ValueEditor({ value, onChange, label, path, locked = false }: { value: Json; onChange: (value: Json) => void; label: string; path: string; locked?: boolean }) {
   const key = path.split('.').at(-1)!
@@ -36,7 +48,7 @@ function ValueEditor({ value, onChange, label, path, locked = false }: { value: 
   if (value === null) return <label className="block">{label}<input className={fieldClassName} type="number" min={1} placeholder="Onbeperkt" disabled={readOnly} value="" onChange={event => onChange(event.target.value ? Number(event.target.value) : null)} /></label>
   if (typeof value === 'boolean') return <label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={value} disabled={readOnly} onChange={event => onChange(event.target.checked)} />{label}</label>
   if (typeof value === 'number') return <label className="block">{label}<input type="number" className={fieldClassName} value={value} disabled={readOnly} onChange={event => onChange(event.target.value === '' ? null : Number(event.target.value))} /></label>
-  if (typeof value === 'string') return <label className="block">{label}{available ? <select className={fieldClassName} value={value} disabled={readOnly} onChange={event => onChange(event.target.value)}>{available.map(option => <option key={option}>{option}</option>)}</select> : <textarea className={`${fieldClassName} min-h-20`} rows={value.length > 300 ? 5 : 2} value={value} readOnly={readOnly} onChange={event => onChange(event.target.value)} />}</label>
+  if (typeof value === 'string') return <label className="block">{label}{available ? <select className={fieldClassName} value={value} disabled={readOnly} onChange={event => onChange(event.target.value)}>{available.map(option => <option key={option} value={option}>{key === 'certificateTemplateVersion' ? certificateNames[option] ?? option : option}</option>)}</select> : <textarea className={`${fieldClassName} min-h-20`} rows={value.length > 300 ? 5 : 2} value={value} readOnly={readOnly} onChange={event => onChange(event.target.value)} />}</label>
   if (Array.isArray(value)) return <fieldset className="space-y-3 border-l-2 border-border pl-3"><legend className="font-semibold">{label}</legend>{value.map((item, index) => <div key={index} className="space-y-2"><ValueEditor value={item} label={`${label} ${index + 1}`} path={`${path}.${index}`} locked={readOnly} onChange={next => onChange(value.map((old, at) => index === at ? next : old))} />{!readOnly && <Button type="button" variant="outline" onClick={() => onChange(value.filter((_, at) => at !== index))}>Verwijder {label.toLocaleLowerCase('nl')} {index + 1}</Button>}</div>)}{!readOnly && <Button type="button" variant="outline" onClick={() => onChange([...value, typeof value[0] === 'object' ? structuredClone(value[0]) : ''])}>Voeg {label.toLocaleLowerCase('nl')} toe</Button>}</fieldset>
   return <fieldset className="space-y-4"><legend className="font-semibold">{label}</legend>{Object.entries(value).map(([field, item]) => <ValueEditor key={field} value={item} label={labels[field] ?? field} path={`${path}.${field}`} locked={readOnly} onChange={next => onChange({ ...value, [field]: next })} />)}</fieldset>
 }
@@ -116,6 +128,12 @@ export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = fals
     replace = value => setBundle({ ...bundle, chapters: bundle.chapters.map((item, at) => at === chapter ? { ...item, [key]: item[key].map((entry, position) => position === index ? (key === 'questions' ? withAnswers(value) : value) : entry) } : item) })
   }
   const length = part === 'exam' ? 50 : part === 'retention' ? 100 : part === 'blocks' ? current.blocks.length : part === 'questions' ? current.questions.length : 0
+  const entries = part === 'exam' ? bundle.examQuestions : part === 'retention' ? bundle.retentionQuestions : part === 'blocks' ? current.blocks : part === 'questions' ? current.questions : []
+  const entryLabel = (at: number) => {
+    const item = entries[at] as { questionText?: string; data?: { title?: string; text?: string; prompt?: string } }
+    const text = item?.questionText ?? item?.data?.title ?? item?.data?.prompt ?? item?.data?.text ?? ''
+    return `${at + 1}${text ? '. ' + text.slice(0, 100) : ''}`
+  }
   const preview = part === 'blocks' && (selected as { type?: string })?.type === 'IMAGE' ? (selected as { data: { src: string; alt: string; caption?: string } }).data : null
   function imageUploaded(src: string) {
     const blocks = preview ? current.blocks.map((block, at) => at === index ? { ...block, data: { ...block.data, src } } : block) : [...current.blocks, { code: `${bundle.definition.courseCode.replace('-', '')}-H${chapter + 1}-IMAGE-${current.blocks.length + 1}`, type: 'IMAGE' as const, data: { src, alt: 'Beschrijf deze afbeelding', caption: '' } }]
@@ -123,18 +141,20 @@ export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = fals
     if (!preview) setIndex(blocks.length - 1)
   }
   return <section className="space-y-5" aria-label={readOnly ? "Volledige cursus bekijken" : "Volledige cursus bewerken"}>
-    <p>Alle teksten, vragen, antwoorden en bronverwijzingen blijven behouden. Bestaande versies worden niet overschreven. Sla wijzigingen op als een nieuwe conceptversie.</p>
+    <p>{readOnly ? 'Bekijk de leerdoelen, lessen, vragen en antwoorden per onderdeel. Deze cursusversie is alleen-lezen.' : 'Alle teksten, vragen, antwoorden en bronverwijzingen blijven behouden. Bestaande versies worden niet overschreven. Sla wijzigingen op als een nieuwe conceptversie.'}</p>
+    <p className="text-sm text-text-secondary">{bundle.chapters.length} hoofdstukken · {bundle.examQuestions.length} eindtoetsvragen · {bundle.retentionQuestions.length} kennisbehoudvragen</p>
     <Button type="button" variant="outline" onClick={exportBundle}>Cursus exporteren</Button>
     {!readOnly && id && !editable && <div className="space-y-3"><label className="block">Nieuwe conceptversie<input className={fieldClassName} maxLength={18} value={version} onChange={event => setVersion(event.target.value)} /></label><Button disabled={busy} onClick={prepare}>Nieuwe conceptversie voorbereiden</Button></div>}
     <div className="grid gap-3 sm:grid-cols-2">
       <label>Onderdeel<select className={fieldClassName} value={part} onChange={event => { setPart(event.target.value); setIndex(0) }}>{sections.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       {['chapter', 'blocks', 'questions'].includes(part) && <label>Hoofdstuk<select className={fieldClassName} value={chapter} onChange={event => { setChapter(Number(event.target.value)); setIndex(0) }}>{bundle.chapters.map((item, at) => <option key={item.slug} value={at}>{at + 1}. {item.title}</option>)}</select></label>}
-      {length > 0 && <label>Onderdeelnummer<select className={fieldClassName} value={index} onChange={event => setIndex(Number(event.target.value))}>{Array.from({ length }, (_, at) => <option key={at} value={at}>{at + 1}</option>)}</select></label>}
+      {length > 0 && <label>Onderdeelnummer<select className={fieldClassName} value={index} onChange={event => setIndex(Number(event.target.value))}>{Array.from({ length }, (_, at) => <option key={at} value={at}>{entryLabel(at)}</option>)}</select></label>}
     </div>
-    <fieldset disabled={readOnly || !editable || busy} className="min-w-0 space-y-4 rounded-card border border-border p-4">
+    {length > 0 && <nav aria-label="Bladeren door cursusinhoud" className="flex flex-wrap items-center gap-3"><Button variant="outline" disabled={index === 0} onClick={() => setIndex(at => at - 1)}>Vorige</Button><p role="status">{sections.find(([key]) => key === part)?.[1]}: {index + 1} van {length}</p><Button variant="outline" disabled={index >= length - 1} onClick={() => setIndex(at => at + 1)}>Volgende</Button></nav>}
+    <fieldset disabled={!readOnly && (!editable || busy)} className="min-w-0 space-y-4 rounded-card border border-border bg-surface p-4 sm:p-6">
       <legend className="sr-only">Geselecteerde cursusinhoud</legend>
       {preview && <figure className="space-y-2"><Image src={preview.src} alt={preview.alt} width={640} height={360} unoptimized className="h-auto max-w-full" /><figcaption>{preview.caption}</figcaption></figure>}
-      <ValueEditor value={selected as Json} path={part} label="Bewerken" onChange={replace} />
+      {readOnly ? <ReadableValue value={selected as Json} label="Cursusinhoud" /> : <ValueEditor value={selected as Json} path={part} label="Bewerken" onChange={replace} />}
       {!readOnly && part === 'blocks' && <AcademyMediaUpload onUploaded={imageUploaded} />}
     </fieldset>
     <p ref={alert} tabIndex={-1} role="status" aria-live="polite" className="break-words whitespace-pre-wrap">{message}</p>
