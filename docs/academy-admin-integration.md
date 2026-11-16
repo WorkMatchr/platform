@@ -1,5 +1,38 @@
 # Geïntegreerde Academy-beheercorrectie
 
+## Aanvulling: twee resterende acceptatiepunten, 16 november 2026
+
+Basis `ee9f8d5f1843674a49eb58717dbd88dc3301f83e`, acceptatiedeployment `dpl_4G525jnz7AMYgox4HAeTDk15Ji8N`. Databaseverbinding, beheerlogin, cursusinzage en firewallherstel zijn reeds bevestigd. Deze aanvulling heropent die controles niet en autoriseert geen uitvoering.
+
+**Certificaatvoorbeeld:** de gemelde tekst komt uitsluitend uit `ORIGIN_DENIED` in de preview-POST-route, vóór autorisatie en PDF-generatie. Die route vergelijkt `Origin` exact met `NEXT_PUBLIC_APP_URL`; Better Auth gebruikt `BETTER_AUTH_URL`. De gerichte routeproef reproduceert HTTP 403 bij verschillende origins en HTTP 200 met PDF/PNG-respons bij gelijke origins en bevoegd beheer. Andere origins blijven 403. De routeproef mockt de renderer; de bestaande PostgreSQL-proef controleert daarnaast de echte PDF/PNG-rendering.
+
+**Minimale configuratievoorbereiding, nog niet toegepast:** voor uitsluitend de nieuwe afgeschermde acceptatiebuild én runtime moeten `NEXT_PUBLIC_APP_URL` en `BETTER_AUTH_URL` exact `https://platform-academy-acceptatie-ee9f8d5.vercel.app` zijn. `NEXT_PUBLIC_APP_URL` moet vóór de build vaststaan; een runtime-only wijziging repareert geen bestaand buildartefact ([Next.js-documentatie](https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser)). De huidige deployment blijft ongewijzigd. Er is geen authcodewijziging, originwildcard of nieuwe bypass nodig.
+
+**Cursusconceptbewerking:** zie de gerichte aanvulling in [het bestaande conceptbewerkingsdossier](academy-course-draft-editing.md#gerichte-acceptatiecorrectie-16-november-2026). De route bestaat; het verschil tussen versienaam, voorbereiden en opslaan was onvoldoende duidelijk. De melding stond onder de inhoud en een voorbereidingsfout kreeg geen focus. Alleen die UI-uitleg en terugmelding zijn gecorrigeerd. De exacte eerdere klikvolgorde of eventuele serverfout van de Product Owner is niet achteraf bewezen.
+
+**Afzonderlijk benodigd akkoord:** één afgeschermde configuratiedeployment van de nieuwe correctiecommit met `--prod --skip-domain`, de reeds werkende deployment-specifieke databasebinding en ongewijzigde operationele instellingen/beveiliging. Alleen de twee origininstellingen krijgen bovenstaande acceptatiewaarde; geen publieke Production-projectconfiguratie aanpassen. Koppel de bestaande acceptatiealias na READY en beveiligingscontrole uitsluitend aan deze nieuwe kandidaat (dit is een expliciete vervanging van de huidige acceptatiealiaskoppeling). Laat `www.workmatchr.nl` ongewijzigd. Open daarna alleen met afzonderlijke toestemming een bewaakt acceptatievenster.
+
+**Acceptatie:** controleer eerst runtimeverbinding en bevoegde login; bekijk daarna het PDF/PNG-voorbeeld. Voor conceptbewerking: bereid een opvolger voor, wijzig uitsluitend synthetische testtekst en controleer de zichtbare terugmelding. Daadwerkelijk opslaan/heropenen schrijft een nieuwe conceptversie in de productiedatabase en vereist daarom afzonderlijke toestemming voor één aangewezen synthetisch testconcept. Bestaande cursusversies blijven onveranderd. Geen import, publicatie, inschrijving, betaling of certificaatuitgifte.
+
+**Promotiebeperking:** een artefact met acceptatieorigins is niet rechtstreeks geschikt voor `www.workmatchr.nl`: de publieke preview-origin zou worden geweigerd en de authbasis wijkt af. Na acceptatie is een afzonderlijk goedgekeurde build met de publieke origin nodig vóór enige domeinpromotie. Geen stille omwisseling of brede trusted-origin-uitbreiding.
+
+### Gerichte verificatie van deze aanvulling
+
+| Controle | Resultaat |
+| --- | --- |
+| Editor, preview-POST, cursuspagina, conceptgate en beheerrollen | **44/44 PASS**, vijf bestanden, nul overgeslagen |
+| Eigen geïsoleerde PostgreSQL 18-proef | **9/9 PASS**, nul overgeslagen; drie cursusopvolgers, bronbehoud, heropenen, concurrentie, rollen/tenants en echte PDF/PNG-rendering; uitsluitend eigen testcontainer daarna verwijderd |
+| `tsc --noEmit` | **PASS** |
+| `npm run lint -- --ignore-pattern .local-storage/**` | **PASS**, nul fouten; vier reeds bestaande authnavigatiewaarschuwingen |
+| `npm run build` | **PASS**, Next.js 16.4.3/Turbopack, 109,5 seconden; uitsluitend synthetische buildinstellingen |
+| Vercel/browseracceptatie van deze correctie | **OPEN**, geen nieuwe deployment of firewalluitzondering uitgevoerd |
+
+De eerste lintpoging botste op een gelijktijdig door Prisma gegenereerd bestand (ENOENT); na voltooiing van de generatie is lint eenmaal volledig herhaald en geslaagd. De buildgegenereerde wijziging in `next-env.d.ts` is teruggebracht naar de bestaande Git-versie en de afzonderlijke TypeScript-controle is daarna geslaagd. Geen applicatieomweg voor de eerdere PostCSS-sandboxbeperking toegevoegd.
+
+Lokale bewijsbestanden: `.local-storage/two-acceptance-tests.log`, `.local-storage/academy-students-66f6880af50e4977bf8260dc80a73a5d/admin-repair.log`, `.local-storage/build.log`, `.local-storage/lint.log`, `.local-storage/typecheck.log`. Deze testartefacten bevatten geen productie-instellingen en worden niet gecommit.
+
+Gewijzigd in deze aanvulling: `src/components/learning/academy-bundle-editor.tsx`, de bijbehorende `.test.tsx`, `src/app/platformbeheer/academy/certificaten/sjablonen/preview/route.test.ts`, `docs/academy-course-draft-editing.md` en dit dossier. Geen wijzigingen aan de preview-route zelf, authservices, opslagservices, schema, cursusbundels, Marketplace of financiën.
+
 ## Kandidaat en begrenzing
 
 Branch: `codex/academy-admin-integration`. De commit die dit dossier introduceert is de integratiekandidaat; bepaal de exacte SHA met `git rev-parse codex/academy-admin-integration`.

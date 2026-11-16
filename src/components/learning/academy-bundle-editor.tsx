@@ -78,13 +78,13 @@ export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = fals
   }
   async function prepare() {
     if (!id) return
-    setBusy(true)
+    setBusy(true); setMessage('')
     try {
       const result = await prepareCourseRevision(id, version)
       if (!result.ok) { setMessage(result.message); return }
-      setBundle(result.bundle); setEditable(true); setMessage('Nieuwe conceptversie voorbereid. Controleer uw wijzigingen en sla ze op.')
+      setBundle(result.bundle); setEditable(true); setMessage('Nieuwe conceptversie voorbereid, nog niet opgeslagen. U kunt nu de cursusinhoud hieronder wijzigen. Kies daarna ‘Conceptversie opslaan’.')
     } catch { setMessage('De voorbereiding is niet gelukt. Er is niets opgeslagen.') }
-    finally { setBusy(false) }
+    finally { setBusy(false); requestAnimationFrame(() => alert.current?.focus()) }
   }
   async function save() {
     setBusy(true); setMessage('')
@@ -144,7 +144,14 @@ export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = fals
     <p>{readOnly ? 'Bekijk de leerdoelen, lessen, vragen en antwoorden per onderdeel. Deze cursusversie is alleen-lezen.' : 'Alle teksten, vragen, antwoorden en bronverwijzingen blijven behouden. Bestaande versies worden niet overschreven. Sla wijzigingen op als een nieuwe conceptversie.'}</p>
     <p className="text-sm text-text-secondary">{bundle.chapters.length} hoofdstukken · {bundle.examQuestions.length} eindtoetsvragen · {bundle.retentionQuestions.length} kennisbehoudvragen</p>
     <Button type="button" variant="outline" onClick={exportBundle}>Cursus exporteren</Button>
-    {!readOnly && id && !editable && <div className="space-y-3"><label className="block">Nieuwe conceptversie<input className={fieldClassName} maxLength={18} value={version} onChange={event => setVersion(event.target.value)} /></label><Button disabled={busy} onClick={prepare}>Nieuwe conceptversie voorbereiden</Button></div>}
+    {!readOnly && id && !editable && <div className="space-y-3 rounded-card border border-border bg-surface p-4">
+      <h3 className="font-semibold">Cursusinhoud wijzigen</h3>
+      <p>Deze opgeslagen versie is alleen-lezen. Kies eerst ‘Nieuwe conceptversie voorbereiden’. Daarna kunt u de inhoud wijzigen en de nieuwe versie opslaan. De oorspronkelijke versie blijft behouden.</p>
+      <label className="block">Nieuwe conceptversie<input className={fieldClassName} aria-describedby="academy-version-help" maxLength={18} disabled={busy} value={version} onChange={event => setVersion(event.target.value)} /></label>
+      <p id="academy-version-help" className="text-sm text-text-secondary">Dit is de versienaam, niet de cursustitel. U kunt het voorstel behouden. Gebruik maximaal 18 letters, cijfers, punten of streepjes, zonder spaties. Alleen de naam wijzigen slaat niets op.</p>
+      <Button type="button" disabled={busy} onClick={prepare}>{busy ? 'Conceptversie voorbereiden…' : 'Nieuwe conceptversie voorbereiden'}</Button>
+    </div>}
+    <p ref={alert} tabIndex={-1} role="status" aria-live="polite" className="break-words whitespace-pre-wrap">{message}</p>
     <div className="grid gap-3 sm:grid-cols-2">
       <label>Onderdeel<select className={fieldClassName} value={part} onChange={event => { setPart(event.target.value); setIndex(0) }}>{sections.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       {['chapter', 'blocks', 'questions'].includes(part) && <label>Hoofdstuk<select className={fieldClassName} value={chapter} onChange={event => { setChapter(Number(event.target.value)); setIndex(0) }}>{bundle.chapters.map((item, at) => <option key={item.slug} value={at}>{at + 1}. {item.title}</option>)}</select></label>}
@@ -157,8 +164,7 @@ export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = fals
       {readOnly ? <ReadableValue value={selected as Json} label="Cursusinhoud" /> : <ValueEditor value={selected as Json} path={part} label="Bewerken" onChange={replace} />}
       {!readOnly && allowMediaUpload && part === 'blocks' && <AcademyMediaUpload onUploaded={imageUploaded} />}
     </fieldset>
-    <p ref={alert} tabIndex={-1} role="status" aria-live="polite" className="break-words whitespace-pre-wrap">{message}</p>
-    {!readOnly && <Button disabled={!editable || busy} onClick={save}>{busy ? 'Bezig met opslaan…' : 'Conceptversie opslaan'}</Button>}
+    {!readOnly && <Button type="button" disabled={!editable || busy} onClick={save}>{busy && editable ? 'Bezig met opslaan…' : 'Conceptversie opslaan'}</Button>}
   </section>
 }
 

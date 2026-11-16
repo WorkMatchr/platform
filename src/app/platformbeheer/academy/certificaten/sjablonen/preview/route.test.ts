@@ -20,6 +20,27 @@ beforeEach(() => {
 afterEach(() => { vi.resetAllMocks(); vi.restoreAllMocks(); vi.unstubAllEnvs() })
 
 describe('certificate preview HTTP failure boundaries', () => {
+  const acceptanceOrigin = 'https://platform-academy-acceptatie-ee9f8d5.vercel.app'
+  it('reproduces the acceptance-origin mismatch before any rights lookup or PDF generation', async () => {
+    vi.stubEnv('BETTER_AUTH_URL', acceptanceOrigin)
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://www.workmatchr.nl')
+    const response = await POST(request(standardCertificateDesign, acceptanceOrigin))
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({ code: 'ORIGIN_DENIED', error: 'Open de certificaatontwerper via de WorkMatchr-website en probeer opnieuw.' })
+    expect(mocks.reader).not.toHaveBeenCalled(); expect(mocks.pdf).not.toHaveBeenCalled()
+  })
+  it('allows the exact configured acceptance origin while retaining access checks and denying other hosts', async () => {
+    vi.stubEnv('BETTER_AUTH_URL', acceptanceOrigin)
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', acceptanceOrigin)
+    const response = await POST(request(standardCertificateDesign, acceptanceOrigin))
+    expect(response.status).toBe(200)
+    expect(mocks.reader).toHaveBeenCalledOnce()
+    expect(await response.json()).toMatchObject({ pdf: Buffer.from('%PDF-synthetic').toString('base64'), image: Buffer.from('synthetic-PNG').toString('base64') })
+    for (const origin of ['https://www.workmatchr.nl', 'https://platform-ax1r6rvdi-workmatchrs-projects.vercel.app', 'https://example.invalid']) {
+      expect((await POST(request(standardCertificateDesign, origin))).status).toBe(403)
+    }
+    expect(mocks.pdf).toHaveBeenCalledOnce()
+  })
   it('rejects a foreign origin before authorization or rendering', async () => {
     expect((await POST(request(standardCertificateDesign, 'https://example.invalid'))).status).toBe(403)
     expect(mocks.reader).not.toHaveBeenCalled(); expect(mocks.pdf).not.toHaveBeenCalled()

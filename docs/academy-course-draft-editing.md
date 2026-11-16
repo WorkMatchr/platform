@@ -50,6 +50,14 @@ Productie- en menselijke browseracceptatie zijn niet uitgevoerd binnen deze loka
 
 ## Productreview en vrijgavegrens
 
+### Gerichte acceptatiecorrectie 16 november 2026
+
+Op basis van `ee9f8d5f1843674a49eb58717dbd88dc3301f83e` is uitsluitend de uitleg en terugmelding in de bestaande bundel-editor verduidelijkt. De Product Owner zag de voorbereidingsknop en wijzigde de versienaam met “tester”, maar kon niet bevestigen welke actie vervolgens is uitgevoerd. Dit bewijst geen fout in de opslagservice. Een versienaam veranderen schrijft niets; de opgeslagen bron blijft bewust alleen-lezen tot de afzonderlijke voorbereidingsactie slaagt. Een spatie in de versienaam wordt door de bestaande servervalidatie geweigerd; een suffix zonder spaties kan wel geldig zijn.
+
+De editor toont nu vóór de inhoud expliciet: voorbereiden → inhoud wijzigen → opslaan. Het versieveld legt het bestaande formaat uit. Zowel succes als een fout bij voorbereiden krijgt toetsenbordfocus boven de inhoud; de invoer blijft bij een fout behouden en de inhoud blijft vergrendeld. De voorbereidingsknop toont zijn eigen voortgang. Versiebeveiliging, opslag, rollen, flags en cursusinhoud zijn niet gewijzigd. Ook een heropende opgeslagen conceptversie blijft een onveranderlijke bron voor een volgende versie.
+
+De gerichte componentproeven omvatten het wijzigen van alleen de versienaam, een geweigerde voorbereiding met herstelpoging, een verbindingsfout en bewerken/opslaan/heropenen voor WL-001, WL-002 en WL-003. Definitieve beheeracceptatie op Vercel blijft afzonderlijk vereist; er is geen productiecursus gewijzigd.
+
 Bestaande Nederlandse editor, labels, knoppen en navigatie behouden. De cursusindex legt de werkelijke volgende stap uit. Alleen relevante conceptacties worden zichtbaar; publicatie en uploads verschijnen niet in gesloten conceptbeheer. Geen extra navigatielaag of fictieve gegevens.
 
 Voor productie is afzonderlijk akkoord nodig voor integratie van deze lokale correctie en de nieuwe conceptschakelaar. Geen deployment, migratie, import of productiedatamutatie uitgevoerd. De nieuwe schakelaar is alleen in de synthetische proef aangezet.
