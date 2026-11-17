@@ -233,6 +233,7 @@ export async function prepareBundleRevision(id: string, version: string) {
   await requireCourseDraftEditor()
   if (!/^[a-zA-Z0-9.-]{1,18}$/.test(version)) throw Error('INVALID_NEW_VERSION')
   const source = await getPrisma().learningCourseVersion.findUniqueOrThrow({ where: { id } })
+  if (await getPrisma().learningCourseVersion.findUnique({ where: { courseId_version: { courseId: source.courseId, version } }, select: { id: true } })) throw Error('NEW_VERSION_REQUIRED')
   const content = authoringMetadata(source.sourceMetadata).authoring.content
   const bundle = structuredClone(validateAcademyBundle(content))
   if (source.version === version) throw Error('NEW_VERSION_REQUIRED')

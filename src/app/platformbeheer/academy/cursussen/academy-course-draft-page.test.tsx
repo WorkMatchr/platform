@@ -25,7 +25,7 @@ it.each([false, true])('shows only permitted draft actions when student runtime 
   state.read.mockResolvedValue({ course: { code: 'WL-001', title: bundle.definition.title }, version: bundle.courseVersion,
     status: 'DRAFT', sourceMetadata: { bundle, bundleHash: bundleHash(bundle) }, chapters: [], enrollments: [], _count: { enrollments: 0 } })
   render(await CourseVersionPage({ params: Promise.resolve({ versionId: 'source' }), searchParams: Promise.resolve({}) }))
-  expect(Boolean(screen.queryByRole('button', { name: 'Nieuwe conceptversie voorbereiden' }))).toBe(enabled)
+  expect(Boolean(screen.queryByRole('button', { name: 'Nieuwe conceptversie maken' }))).toBe(enabled)
   expect(Boolean(screen.queryByRole('button', { name: 'Conceptversie opslaan' }))).toBe(enabled)
   expect(screen.queryByText('Publicatiecontrole')).toBeNull()
   expect(screen.queryByText('Upload')).toBeNull()

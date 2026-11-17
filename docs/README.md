@@ -271,3 +271,5 @@ Zie [legacy intake naar gedeelde Simple Advice Flow](legacy-intake-unification.m
 - [Academy-studentpilot: cursusversies, toetsdekking en overgang WL-001](release-v3/app-final/academy-release-04.md)
 - [Academy-nachtacceptatie en voorwaarden voor de commerciële pilot](release-v3/app-final/night-academy-01.md)
 - [Academy RELEASE-05: inhoudelijke beoordeling, 150 toetsvragen en pilotbesluit](release-v3/app-final/academy-release-05.md)
+
+- [Academy — conceptversies terugvinden en verder bewerken](academy-course-version-repair.md)

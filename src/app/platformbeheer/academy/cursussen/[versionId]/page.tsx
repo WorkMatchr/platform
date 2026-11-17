@@ -9,6 +9,7 @@ import { PilotResults } from '@/components/learning/pilot-results'
 import Link from 'next/link'
 import { CourseDiscountForm } from '@/components/learning/course-discount-form'
 import { readCourseReport, readAcademyCourseResults } from '@/lib/learning/academy-course-results'
+import { bundleVersionPresentation } from '@/lib/learning/academy-bundle-version-policy'
 
 export default async function CourseVersionPage({ params, searchParams }: {
   params: Promise<{ versionId: string }>, searchParams: Promise<{ pagina?: string }>
@@ -19,18 +20,20 @@ export default async function CourseVersionPage({ params, searchParams }: {
   const page = Number((await searchParams).pagina ?? 1)
   const version = await readAcademyCourseResults(versionId, page)
   const metadata = version.sourceMetadata
+  const presentation = bundleVersionPresentation(metadata, version.status, version.course.title)
   const editable = metadata && typeof metadata === 'object' && ('authoring' in metadata || 'bundle' in metadata)
     ? authoringMetadata(metadata) : null
   const report=await readCourseReport(versionId)
   const base = `/platformbeheer/academy/cursussen/${versionId}`
   return <section className="min-w-0 space-y-5">
     <Link href="/platformbeheer/academy/cursussen" className="underline">Alle cursussen</Link>
-    <h1 className="text-2xl font-bold">{version.course.title} · {version.version}</h1>
+    <h1 className="text-2xl font-bold">{presentation.title} · {version.version}</h1>
+    <p>{presentation.label}</p>
     {writable && allowsAssignedPilot(version.course.code, version.version) && <p>{version.status==='PUBLISHED'?'Afgeschermde synthetische pilot. Alleen aangewezen testcursisten kunnen zich inschrijven.':'Cursusconcept voor de afgeschermde pilot.'}</p>}
     {editable ? <>
       {writable && <AcademyCourseReview localClassroom={isLocalPilot() && !isAcademyBundle(editable.authoring.content) && Boolean(editable.authoring.content.management)} legal={!isAcademyBundle(editable.authoring.content) && editable.authoring.content.management?.legalReviewRequired} id={versionId} revision={editable.authoring.revision} state={version.status === 'DRAFT' ? editable.authoring.state : version.status} />}
       {isAcademyBundle(editable.authoring.content)
-        ? <AcademyBundleEditor key={versionId} readOnly={!draftEditable} allowMediaUpload={writable} initial={editable.authoring.content} id={versionId} revision={editable.authoring.revision} />
+        ? <AcademyBundleEditor key={versionId} readOnly={!draftEditable} workingDraft={presentation.editable} allowMediaUpload={writable} initial={editable.authoring.content} id={versionId} revision={editable.authoring.revision} />
         : <AcademyCourseEditor allowCopy={writable} id={versionId} revision={editable.authoring.revision} initial={editable.authoring.content} readOnly={!writable || version.status !== 'DRAFT' || editable.authoring.state !== 'DRAFT'} />}
     </> : <p>Historische cursusversie. De oorspronkelijke inhoud is alleen-lezen.</p>}
     {writable && allowsAssignedPilot(version.course.code,version.version) && <PilotResults versionId={versionId} chapterCount={version.chapters.length}/>}

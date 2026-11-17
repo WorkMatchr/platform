@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ZodError } from 'zod'
 import { Button } from '@/components/ui/button'
@@ -59,9 +60,14 @@ function withAnswers(value: unknown) {
 }
 const sections = [['course', 'Cursus en certificaat'], ['chapter', 'Hoofdstuk en leerdoelen'], ['blocks', 'Lessen en praktijkopdrachten'], ['questions', 'Kennisvragen'], ['exam', 'Eindtoetsvragen'], ['settings', 'Eindtoetsinstellingen'], ['retention', 'Kennisbehoudvragen'], ['sources', 'Bronverwijzingen']]
 
-export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = false, allowMediaUpload = true }: { readOnly?: boolean; allowMediaUpload?: boolean; initial: AcademyCourseBundle; id?: string; revision?: number }) {
+export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = false, allowMediaUpload = true, workingDraft = false }: { readOnly?: boolean; allowMediaUpload?: boolean; initial: AcademyCourseBundle; id?: string; revision?: number; workingDraft?: boolean }) {
   const [bundle, setBundle] = useState(initial)
-  const [editable, setEditable] = useState(!readOnly && !id)
+  const [savedContent, setSavedContent] = useState(JSON.stringify(initial))
+  const [editable, setEditable] = useState(!readOnly && (!id || workingDraft))
+  const [activeId, setActiveId] = useState(id)
+  const [activeRevision, setActiveRevision] = useState(revision)
+  const [savedId, setSavedId] = useState<string>()
+  const operation = useRef(false)
   const [part, setPart] = useState('course')
   const [chapter, setChapter] = useState(0)
   const [index, setIndex] = useState(0)
@@ -77,27 +83,33 @@ export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = fals
     const link = document.createElement('a'); link.href = url; link.download = `${bundle.definition.courseCode}-${bundle.courseVersion}.json`; link.click(); URL.revokeObjectURL(url)
   }
   async function prepare() {
-    if (!id) return
+    if (!activeId || operation.current) return
+    operation.current = true
     setBusy(true); setMessage('')
     try {
-      const result = await prepareCourseRevision(id, version)
+      const result = await prepareCourseRevision(activeId, version)
       if (!result.ok) { setMessage(result.message); return }
-      setBundle(result.bundle); setEditable(true); setMessage('Nieuwe conceptversie voorbereid, nog niet opgeslagen. U kunt nu de cursusinhoud hieronder wijzigen. Kies daarna ‘Conceptversie opslaan’.')
+      setBundle(result.bundle); setEditable(true); setSavedId(undefined); setMessage('Nieuwe conceptversie voorbereid, nog niet opgeslagen. Wijzig de titel bij ‘Cursus en certificaat’ en de tekst bij ‘Lessen en praktijkopdrachten’. Kies daarna ‘Conceptversie opslaan’.')
     } catch { setMessage('De voorbereiding is niet gelukt. Er is niets opgeslagen.') }
-    finally { setBusy(false); requestAnimationFrame(() => alert.current?.focus()) }
+    finally { operation.current = false; setBusy(false); requestAnimationFrame(() => alert.current?.focus()) }
   }
   async function save() {
+    if (operation.current) return
+    operation.current = true
     setBusy(true); setMessage('')
     try {
       validateAcademyBundle(bundle)
-      const result = await saveCourse(bundle, id, revision)
+      const result = await saveCourse(bundle, activeId, activeRevision)
       if (!result.ok) throw Error(result.message)
-      setMessage('De volledige cursus is als conceptversie opgeslagen.')
-      router.push(`/platformbeheer/academy/cursussen/${result.id}`); router.refresh()
+      setActiveId(result.id); setActiveRevision(result.revision); setSavedId(result.id); setSavedContent(JSON.stringify(bundle))
+      setMessage('Conceptversie opgeslagen\nDe wijzigingen zijn bewaard als concept. De bestaande cursusversie is niet gewijzigd.')
+      setVersion(`${bundle.courseVersion.match(/\d+\.\d+/)?.[0] ?? '1.0'}-edit${Number(bundle.courseVersion.match(/-edit(\d+)$/)?.[1] ?? 0) + 1}`)
+      router.refresh()
+      requestAnimationFrame(() => alert.current?.focus())
     } catch (error) {
       setMessage(error instanceof ZodError ? `Controleer ${error.issues[0]?.path.join(' → ') || 'de cursusinhoud'}. Een verplicht veld ontbreekt of heeft een ongeldige waarde. Uw invoer blijft staan.` : error instanceof Error && !error.message.startsWith('ACADEMY_') ? error.message : 'De vraag-, antwoord- of bronkoppelingen zijn onvolledig. Controleer het gewijzigde onderdeel. Uw invoer blijft staan.')
       requestAnimationFrame(() => alert.current?.focus())
-    } finally { setBusy(false) }
+    } finally { operation.current = false; setBusy(false) }
   }
 
   let selected: unknown
@@ -141,17 +153,19 @@ export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = fals
     if (!preview) setIndex(blocks.length - 1)
   }
   return <section className="space-y-5" aria-label={readOnly ? "Volledige cursus bekijken" : "Volledige cursus bewerken"}>
-    <p>{readOnly ? 'Bekijk de leerdoelen, lessen, vragen en antwoorden per onderdeel. Deze cursusversie is alleen-lezen.' : 'Alle teksten, vragen, antwoorden en bronverwijzingen blijven behouden. Bestaande versies worden niet overschreven. Sla wijzigingen op als een nieuwe conceptversie.'}</p>
+    <p>{readOnly ? 'Bekijk de leerdoelen, lessen, vragen en antwoorden per onderdeel. Deze cursusversie is alleen-lezen.' : 'Bestaande cursusversies blijven behouden. U wijzigt de titel en inhoud in een afzonderlijk concept en kunt dat concept later verder bewerken.'}</p>
+    {(workingDraft || savedId) && <p className="text-sm text-text-secondary">Titel en lesteksten bewaart u in dit concept. Voor wijzigingen aan vragen, bronnen of de cursusopbouw maakt u eerst een nieuwe conceptversie.</p>}
     <p className="text-sm text-text-secondary">{bundle.chapters.length} hoofdstukken · {bundle.examQuestions.length} eindtoetsvragen · {bundle.retentionQuestions.length} kennisbehoudvragen</p>
     <Button type="button" variant="outline" onClick={exportBundle}>Cursus exporteren</Button>
-    {!readOnly && id && !editable && <div className="space-y-3 rounded-card border border-border bg-surface p-4">
+    {!readOnly && activeId && <div className="space-y-3 rounded-card border border-border bg-surface p-4">
       <h3 className="font-semibold">Cursusinhoud wijzigen</h3>
-      <p>Deze opgeslagen versie is alleen-lezen. Kies eerst ‘Nieuwe conceptversie voorbereiden’. Daarna kunt u de inhoud wijzigen en de nieuwe versie opslaan. De oorspronkelijke versie blijft behouden.</p>
+      <p>{editable ? 'U bewerkt een concept. Opslaan bewaart uw wijzigingen in hetzelfde concept. Kies alleen een nieuwe conceptversie als u een afzonderlijke kopie wilt maken; sla uw wijzigingen eerst op.' : 'Deze bestaande versie is alleen-lezen. Kies ‘Nieuwe conceptversie maken’, wijzig daarna de titel en inhoud en sla het concept op. De oorspronkelijke versie blijft behouden.'}</p>
       <label className="block">Nieuwe conceptversie<input className={fieldClassName} aria-describedby="academy-version-help" maxLength={18} disabled={busy} value={version} onChange={event => setVersion(event.target.value)} /></label>
       <p id="academy-version-help" className="text-sm text-text-secondary">Dit is de versienaam, niet de cursustitel. U kunt het voorstel behouden. Gebruik maximaal 18 letters, cijfers, punten of streepjes, zonder spaties. Alleen de naam wijzigen slaat niets op.</p>
-      <Button type="button" disabled={busy} onClick={prepare}>{busy ? 'Conceptversie voorbereiden…' : 'Nieuwe conceptversie voorbereiden'}</Button>
+      <Button type="button" disabled={busy || JSON.stringify(bundle) !== savedContent} onClick={prepare}>{busy ? 'Even wachten…' : 'Nieuwe conceptversie maken'}</Button>
     </div>}
-    <p ref={alert} tabIndex={-1} role="status" aria-live="polite" className="break-words whitespace-pre-wrap">{message}</p>
+    <p ref={alert} tabIndex={-1} role="status" aria-live="polite" className="break-words whitespace-pre-wrap">{message.startsWith('Conceptversie opgeslagen') && JSON.stringify(bundle) !== savedContent ? 'Uw laatste wijzigingen zijn nog niet opgeslagen.' : message}</p>
+    {savedId && <Link className="inline-flex min-h-11 items-center underline" href={`/platformbeheer/academy/cursussen/${savedId}`}>Bekijk opgeslagen concept</Link>}
     <div className="grid gap-3 sm:grid-cols-2">
       <label>Onderdeel<select className={fieldClassName} value={part} onChange={event => { setPart(event.target.value); setIndex(0) }}>{sections.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       {['chapter', 'blocks', 'questions'].includes(part) && <label>Hoofdstuk<select className={fieldClassName} value={chapter} onChange={event => { setChapter(Number(event.target.value)); setIndex(0) }}>{bundle.chapters.map((item, at) => <option key={item.slug} value={at}>{at + 1}. {item.title}</option>)}</select></label>}

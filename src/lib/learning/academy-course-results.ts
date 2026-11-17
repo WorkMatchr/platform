@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation'
 import { getPrisma } from '@/lib/prisma'
 import { requirePlatformOperator } from '@/lib/platform-admin/platform-admin-authorization'
 import { isAcademyAdminReadEnabled } from './learning-runtime-policy'
+import { bundleVersionPresentation } from './academy-bundle-version-policy'
 
 const coursesPath = '/platformbeheer/academy/cursussen'
 
@@ -17,18 +18,19 @@ async function requireAcademyOperator() {
 // Same version identity and operator boundary as the Academy authoring service.
 export async function readAcademyCourseIndex() {
   await requireAcademyOperator()
-  return getPrisma().learningCourse.findMany({
+  const courses = await getPrisma().learningCourse.findMany({
     select: {
       id: true,
       title: true,
       code: true,
       versions: {
-        select: { id: true, version: true, status: true },
+        select: { id: true, version: true, status: true, sourceMetadata: true },
         orderBy: { createdAt: 'desc' },
       },
     },
     orderBy: { code: 'asc' },
   })
+  return courses.map(course => ({ ...course, versions: course.versions.map(({ sourceMetadata, ...version }) => ({ ...version, ...bundleVersionPresentation(sourceMetadata, version.status, course.title) })) }))
 }
 
 export async function readAcademyCourseResults(versionId: string, page: number) {

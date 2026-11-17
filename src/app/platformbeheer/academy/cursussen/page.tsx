@@ -21,7 +21,7 @@ export default async function CoursesPage() {
     {courses.map(course => <section key={course.id}>
       <h2 className="text-xl font-semibold">{course.code} · {course.title}</h2>
       <ul>{course.versions.map(version => <li key={version.id}>
-        <Link className="inline-flex min-h-11 items-center underline" href={`/platformbeheer/academy/cursussen/${version.id}`}>Versie {version.version}</Link>
+        <Link className="inline-flex min-h-11 items-center underline" href={`/platformbeheer/academy/cursussen/${version.id}`}>{version.title} — {version.version} — {version.label}</Link>
       </li>)}</ul>
     </section>)}
     {writable && pilot.length>0 && <PilotForm paid={paidPilotEnabled()} versions={pilot}/>}

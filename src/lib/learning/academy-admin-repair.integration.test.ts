@@ -118,6 +118,39 @@ describe.skipIf(process.env.ACADEMY_ADMIN_REPAIR_TEST !== '1')('isolated Academy
     await expect(transitionCertificateDesign(created.id, saved.revision, 'REVIEW', 'Synthetic review disabled')).rejects.toThrow('LEARNING_DISABLED')
     await expect(bindCertificateDesign('GLOBAL', created.id)).rejects.toThrow('LEARNING_DISABLED')
   })
+  it('edits a working draft title and lesson without changing its identity, source or financial history', async () => {
+    state.actor = owner
+    const source = await db.learningCourseVersion.findFirstOrThrow({ where: { course: { code: 'WL-003' }, version: '1.1-r07' } })
+    const original = await readAuthoringVersion(source.id)
+    const prepared = await prepareBundleRevision(source.id, '1.1-working')
+    prepared.definition.title = 'Synthetisch — veilige werkplek'
+    const first = await saveAuthoringCourse(prepared, source.id, 0)
+    expect((await readAuthoringVersion(first.id)).courseId).toBe(source.courseId)
+    expect((await readAcademyCourseIndex()).flatMap(c => c.versions).find(v => v.id === first.id)).toMatchObject({ title: prepared.definition.title, label: 'Concept — in bewerking', editable: true })
+    const changed = structuredClone(prepared)
+    changed.definition.title = 'Synthetisch — aangepaste concepttitel'
+    const block = changed.chapters[0].blocks.find(b => b.type === 'TEXT')!
+    block.data = { ...block.data, paragraphs: ['Uitsluitend synthetische gewijzigde lestekst voor de opslagproef.'] }
+    const count = await db.learningCourseVersion.count()
+    const updated = await saveAuthoringCourse(changed, first.id, first.revision)
+    expect(updated).toEqual({ id: first.id, revision: 2 })
+    expect(await saveAuthoringCourse(changed, first.id, first.revision)).toEqual(updated)
+    expect(await db.learningCourseVersion.count()).toBe(count)
+    const reopened = await readAuthoringVersion(first.id)
+    expect(authoringMetadata(reopened.sourceMetadata).authoring.content).toEqual(changed)
+    await db.$transaction(tx => assertExistingAcademyBundle(tx, changed, first.id), { timeout: 60000 })
+    expect(await readAuthoringVersion(source.id)).toEqual(original)
+    await expect(saveAuthoringCourse({ ...changed, description: changed.description + ' Oude revisie.' }, first.id, first.revision)).rejects.toThrow('STALE_OR_LOCKED_DRAFT')
+    const structural = structuredClone(changed); structural.examQuestions[0].explanation += ' Andere uitleg.'
+    await expect(saveAuthoringCourse(structural, first.id, updated.revision)).rejects.toThrow('DRAFT_STRUCTURE_REQUIRES_NEW_VERSION')
+    for (const actor of [member, outsider, '']) { state.actor = actor; await expect(saveAuthoringCourse(changed, first.id, updated.revision)).rejects.toThrow() }
+    state.actor = owner
+    const races = await Promise.allSettled([' Eerste wijziging.', ' Tweede wijziging.'].map(suffix => saveAuthoringCourse({ ...changed, description: changed.description + suffix }, first.id, updated.revision)))
+    expect(races.filter(r => r.status === 'fulfilled')).toHaveLength(1)
+    expect(await db.learningCourseVersion.count()).toBe(count)
+    expect(await readAuthoringVersion(source.id)).toEqual(original)
+  }, 180000)
+
   it.each(['WL-001', 'WL-002', 'WL-003'])('%s: copies, edits, reopens and continues without losing any source content', async code => {
     state.actor = code === 'WL-002' ? admin : owner
     const source = await db.learningCourseVersion.findFirstOrThrow({ where: { course: { code }, version: { endsWith: '-r07' } } })
