@@ -182,3 +182,25 @@ Navigatie en professionalprofiel zijn niet geïntegreerd. Na geslaagde Academy-p
 - `src/lib/learning/learning-media-storage.ts`
 - `src/lib/learning/learning-runtime-gate.test.ts`
 - `src/lib/learning/learning-runtime-policy.ts`
+
+## Next.js-beveiligingspatch voor publieke Academy-build — 17 november 2026
+
+Uitgangscommit: `8509334c2127a1d8fe204abf7bbde6f48edf74cb`. De Product Owner accepteert de interne Academy-beheerfunctionaliteit op bestaand technisch bewijs en aanvaardt de onvolledige persoonlijke browseracceptatie als restrisico. Geen nieuwe tijdelijke browseracceptatievensters; persoonlijke controle volgt na afzonderlijk goedgekeurde productiepromotie.
+
+De nieuwe build van de uitgangscommit stopte na compilatie, TypeScript en 178 statische pagina's met `SecurityFatalError` voor Next.js 16.4.3. De afzonderlijk goedgekeurde beveiligingspatch pinnt `next` op exact **16.4.5** (voorheen bereik `^16.4.1`, lock 16.4.3). Alleen `@next/env` en de acht bijbehorende SWC-platformpakketten veranderen mee in het lockbestand. Geen andere dependency, applicatiefunctionaliteit, cursusinhoud, migratie of productieconfiguratie gewijzigd.
+
+Gerichte controle van uitsluitend `next@16.4.5` via het officiële npm-advisory-endpoint levert nul advisories op. Dit is geen algemene audit of garantie dat alle andere dependencies kwetsbaarheidsvrij zijn. [Officiële beveiligingsrelease](https://github.com/vercel/next.js/releases/tag/v16.4.5).
+
+| Controle | Resultaat |
+| --- | --- |
+| Productiebuild met beide origins `https://www.workmatchr.nl` | PASS, Next.js 16.4.5/Turbopack, exit 0, 178/178 pagina's; `SecurityFatalError` afwezig |
+| Gerichte regressies | 79 bestanden, 642 unieke tests: eerste run 641 PASS en één timeout bij PDF/PNG onder gelijktijdige buildbelasting; daarna betrokken suite afzonderlijk 14/14 PASS met ongewijzigde assertions en vijfsecondenlimiet. De betrokken test duurt bij hertest 1,65 s |
+| Auth / Marketplace / financiën in die selectie | 79 / 135 / 310 tests PASS; 118 Academy-tests volledig gedekt na de beperkte hertest |
+| Geïsoleerde PostgreSQL 18-beheerproef | 9/9 PASS, nul overgeslagen; bronbehoud, concept opslaan/heropenen, concurrentie, tenant-/rolcontrole en echte PDF/PNG. Eigen tijdelijke container opgeruimd |
+| Afzonderlijke TypeScript-controle | PASS |
+| Gesloten leeromgeving | Bestaande gates getest met beheerflags aan en runtime uit; geen commerciële vrijgave, publicatie, inschrijving, betaling of echte certificaatuitgifte |
+
+Build en overige tests gebruiken uitsluitend synthetische instellingen. Geen echte provider of productiedatabase aangeroepen. De buildgegenereerde declaratie `next-env.d.ts` is teruggezet naar de oorspronkelijke bron. De persoonlijke browseracceptatie wordt niet alsnog als PASS geregistreerd.
+
+De technische patch is geen productie-uitvoeringsakkoord. Een volgende publieke productiebuild moet beide origins in build én runtime op `https://www.workmatchr.nl` zetten en de bestaande bewezen databasebinding en operationele instellingen behouden. Geen rechtstreekse promotie van de eerdere acceptatiebuild met tijdelijke origins. Vóór omschakeling zijn de concrete Vercel-deploymentidentiteit, broncontrole, READY-status, beveiliging, read-only databasecontrole en financiële referentiecontrole nog uit te voeren; daarvoor wordt afzonderlijk een uitvoeringsbesluit gevraagd. Geen nieuwe firewallacceptatievensters of schrijfacceptatie nodig in dit besluit.
+Lint: PASS, nul fouten en vier bestaande waarschuwingen in ongewijzigde authcomponenten. Bewijs: private lokale logs in academy-next-security-1645; geen productiewaarden opgenomen. Gewijzigde bestanden: package.json, package-lock.json en dit bestaande dossier.
