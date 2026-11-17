@@ -14,6 +14,7 @@ import { standardCertificateDesign, demoCertificateValues } from './certificate-
 import { renderCertificateDesign } from './certificate-design-pdf'
 import { certificatePreviewPng } from './certificate-design-preview'
 import { isLearningRuntimeEnabled } from './learning-runtime-policy'
+import { removeAcademyDraft } from './academy-version-lifecycle'
 
 const state = vi.hoisted(() => ({ actor: '' }))
 vi.mock('@/lib/authorization', () => ({ getCurrentUser: async () => state.actor ? { id: state.actor } : null, requireUser: async () => { if (!state.actor) throw Error('UNAUTHENTICATED'); return { id: state.actor } } }))
@@ -194,6 +195,90 @@ describe.skipIf(process.env.ACADEMY_ADMIN_REPAIR_TEST !== '1')('isolated Academy
     expect(variants).toContainEqual(content)
     await db.$transaction(tx => assertExistingAcademyBundle(tx, content as typeof bundle, saved.id), { timeout: 60000 })
     expect(await db.marketplaceAuditEvent.count({ where: { entityId: saved.id, action: 'ACADEMY_DRAFT_SAVED' } })).toBe(1)
+  }, 180000)
+  it('removes only unused working drafts, retains source/content/audits and is idempotent', async () => {
+    state.actor = owner
+    const source = await db.learningCourseVersion.findFirstOrThrow({ where: { course: { code: 'WL-003' }, version: '1.1-r07' } })
+    const original = await readAuthoringVersion(source.id)
+    const bundle = await prepareBundleRevision(source.id, '1.1-remove')
+    const draft = await saveAuthoringCourse(bundle, source.id, 0)
+    const stored = await readAuthoringVersion(draft.id)
+    for (const actor of ['', member, outsider]) {
+      state.actor = actor
+      await expect(removeAcademyDraft(draft.id, draft.revision, true)).rejects.toThrow()
+      await expect(transitionAuthoringCourse(draft.id, draft.revision, 'REVIEW', 'Synthetic review', undefined, {})).rejects.toThrow()
+    }
+    state.actor = owner
+    await expect(removeAcademyDraft(source.id, 0, true)).rejects.toThrow('SOURCE_OR_RELEASE_PROTECTED')
+    await expect(removeAcademyDraft(draft.id, draft.revision, false)).rejects.toThrow('DRAFT_REMOVAL_CONFIRMATION_REQUIRED')
+    await expect(removeAcademyDraft(draft.id, draft.revision + 1, true)).rejects.toThrow('STALE_OR_LOCKED_DRAFT')
+    const races = await Promise.allSettled([1, 2].map(() => removeAcademyDraft(draft.id, draft.revision, true)))
+    expect(races.some(r => r.status === 'fulfilled')).toBe(true)
+    await removeAcademyDraft(draft.id, draft.revision, true)
+    const removed = await readAuthoringVersion(draft.id)
+    expect(removed.status).toBe('RETIRED')
+    expect(removed.chapters).toEqual(stored.chapters)
+    expect(authoringMetadata(removed.sourceMetadata).authoring.content).toEqual(bundle)
+    expect(await readAuthoringVersion(source.id)).toEqual(original)
+    expect((await readAcademyCourseIndex()).flatMap(c => c.versions).some(v => v.id === draft.id)).toBe(false)
+    expect(await db.marketplaceAuditEvent.count({ where: { entityId: draft.id, action: 'ACADEMY_DRAFT_REMOVED' } })).toBe(1)
+    expect(await db.marketplaceAuditEvent.count({ where: { entityId: draft.id, action: 'ACADEMY_DRAFT_SAVED' } })).toBe(1)
+    await expect(prepareBundleRevision(draft.id, '1.1-revive')).rejects.toThrow('SOURCE_OR_RELEASE_PROTECTED')
+    await expect(saveAuthoringCourse(bundle, draft.id, draft.revision)).rejects.toThrow('SOURCE_OR_RELEASE_PROTECTED')
+    await expect(transitionAuthoringCourse(draft.id, draft.revision, 'REVIEW', 'Synthetic review', undefined, {})).rejects.toThrow('SOURCE_OR_RELEASE_PROTECTED')
+  }, 180000)
+  it('protects working sources with descendants and any existing learner link', async () => {
+    state.actor = owner
+    const source = await db.learningCourseVersion.findFirstOrThrow({ where: { course: { code: 'WL-003' }, version: '1.1-r07' } })
+    const bundle = await prepareBundleRevision(source.id, '1.1-linked')
+    const draft = await saveAuthoringCourse(bundle, source.id, 0)
+    const enrollment = await db.learningEnrollment.create({ data: { userId: member, courseVersionId: draft.id } })
+    try {
+      await expect(removeAcademyDraft(draft.id, draft.revision, true)).rejects.toThrow('DRAFT_HAS_LINKS')
+      expect(await db.learningEnrollment.findUnique({ where: { id: enrollment.id } })).toEqual(enrollment)
+      expect((await readAuthoringVersion(draft.id)).status).toBe('DRAFT')
+    } finally { await db.learningEnrollment.delete({ where: { id: enrollment.id } }) }
+    const child = await prepareBundleRevision(draft.id, '1.1-child')
+    await saveAuthoringCourse(child, draft.id, draft.revision)
+    await expect(removeAcademyDraft(draft.id, draft.revision, true)).rejects.toThrow('DRAFT_HAS_LINKS')
+  }, 180000)
+  it('finalizes only explicitly reviewed content, freezes it and preserves previous versions without publication', async () => {
+    state.actor = owner
+    const source = await db.learningCourseVersion.findFirstOrThrow({ where: { course: { code: 'WL-002' }, version: '1.3-r07' } })
+    const original = await readAuthoringVersion(source.id)
+    const bundle = await prepareBundleRevision(source.id, '1.3-internal')
+    const draft = await saveAuthoringCourse(bundle, source.id, 0)
+    const decision = { reviewer: 'Synthetische deskundige', date: '2026-11-01', reference: 'TEST ONLY — geen menselijke productieaftekening', decision: 'AKKOORD' }
+    const evidence = { content: decision, legal: decision, assessment: decision, confirmed: true }
+    const move = (id: string, revision: number, to: 'DRAFT'|'REVIEW'|'APPROVED'|'PUBLISHED', proof?: unknown) => transitionAuthoringCourse(id, revision, to, 'Uitsluitend synthetisch besluit voor de regressieproef', undefined, { evidence: proof })
+    await expect(move(draft.id, 1, 'APPROVED', evidence)).rejects.toThrow('INVALID_TRANSITION')
+    await move(draft.id, 1, 'REVIEW')
+    await expect(move(draft.id, 2, 'APPROVED')).rejects.toThrow('INTERNAL_APPROVALS_REQUIRED')
+    await expect(move(draft.id, 2, 'APPROVED', { ...evidence, legal: { ...decision, decision: 'HERZIEN' } })).rejects.toThrow('INTERNAL_APPROVALS_REQUIRED')
+    await expect(move(draft.id, 1, 'APPROVED', evidence)).rejects.toThrow('INVALID_TRANSITION')
+    const changed = { ...bundle, description: bundle.description + ' Concurrente bewerking.' }
+    const races = await Promise.allSettled([move(draft.id, 2, 'APPROVED', evidence), saveAuthoringCourse(changed, draft.id, 2)])
+    expect(races[0].status).toBe('fulfilled'); expect(races[1].status).toBe('rejected')
+    const approved = await readAuthoringVersion(draft.id)
+    expect(approved.status).toBe('DRAFT'); expect(approved.publishedAt).toBeNull()
+    const meta = authoringMetadata(approved.sourceMetadata).authoring
+    expect(meta.internalRelease).toMatchObject({ sequence: 1, hash: meta.hash, evidence, recordedBy: owner })
+    expect((await readAcademyCourseIndex()).flatMap(c => c.versions).find(v => v.id === draft.id)).toMatchObject({ currentInternal: true, editable: false, label: 'Intern vastgesteld' })
+    await expect(move(draft.id, 3, 'DRAFT')).rejects.toThrow('NEW_VERSION_REQUIRED')
+    await expect(move(draft.id, 3, 'PUBLISHED')).rejects.toThrow('LEARNING_DISABLED')
+    await expect(removeAcademyDraft(draft.id, 3, true)).rejects.toThrow('SOURCE_OR_RELEASE_PROTECTED')
+    await expect(saveAuthoringCourse(bundle, draft.id, 3)).rejects.toThrow('STALE_OR_LOCKED_DRAFT')
+    const successor = await saveAuthoringCourse(await prepareBundleRevision(draft.id, '1.3-next'), draft.id, 3)
+    expect(authoringMetadata((await readAuthoringVersion(successor.id)).sourceMetadata).authoring.internalRelease).toBeUndefined()
+    await move(successor.id, 1, 'REVIEW')
+    await move(successor.id, 2, 'APPROVED', evidence)
+    const index = (await readAcademyCourseIndex()).flatMap(c => c.versions)
+    expect(index.find(v => v.id === successor.id)).toMatchObject({ currentInternal: true, releaseSequence: 2 })
+    expect(index.find(v => v.id === draft.id)).toMatchObject({ currentInternal: false, releaseSequence: 1 })
+    expect(await readAuthoringVersion(draft.id)).toEqual(approved)
+    expect(await readAuthoringVersion(source.id)).toEqual(original)
+    expect(await db.learningExamVersion.count({ where: { courseVersionId: { in: [draft.id, successor.id] }, status: 'DRAFT' } })).toBe(2)
+    expect(await db.marketplaceAuditEvent.count({ where: { entityId: draft.id, action: 'ACADEMY_INTERNAL_TRANSITION' } })).toBe(2)
   }, 180000)
   it('keeps publication and all student/financial effects closed', async () => {
     expect(isLearningRuntimeEnabled()).toBe(false)

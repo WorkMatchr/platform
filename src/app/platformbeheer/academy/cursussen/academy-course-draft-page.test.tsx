@@ -31,3 +31,22 @@ it.each([false, true])('shows only permitted draft actions when student runtime 
   expect(screen.queryByText('Upload')).toBeNull()
   expect(state.read).toHaveBeenCalledWith('source', 1)
 })
+
+it.each(['DRAFT', 'REVIEW', 'APPROVED', 'REMOVED'])('shows the correct internal lifecycle at the actual course route: %s', async lifecycle => {
+  vi.stubEnv('LEARNING_RUNTIME_ENABLED', 'false')
+  vi.stubEnv('ACADEMY_ADMIN_READ_ENABLED', 'true')
+  vi.stubEnv('ACADEMY_COURSE_DRAFT_ENABLED', 'true')
+  const bundle = validateAcademyBundle(JSON.parse(readFileSync('content/academy/release-07/WL-001_COURSE_1.2-r07_DRAFT.json', 'utf8')))
+  state.read.mockResolvedValue({ course: { code: 'WL-001', title: bundle.definition.title }, version: bundle.courseVersion,
+    status: lifecycle === 'REMOVED' ? 'RETIRED' : 'DRAFT', sourceMetadata: { academy: bundle.definition, bundleHash: bundleHash(bundle), authoring: {
+      content: bundle, hash: bundleHash(bundle), mutableDraft: true, revision: 2, state: lifecycle === 'REMOVED' ? 'RETIRED' : lifecycle,
+      ...(lifecycle === 'REMOVED' ? { removedAt: '2026-11-17' } : {}),
+    } }, chapters: [], enrollments: [], _count: { enrollments: 0 } })
+  render(await CourseVersionPage({ params: Promise.resolve({ versionId: 'synthetic' }), searchParams: Promise.resolve({}) }))
+  expect(Boolean(screen.queryByRole('button', { name: 'Concept verwijderen' }))).toBe(['DRAFT', 'REVIEW'].includes(lifecycle))
+  expect(Boolean(screen.queryByRole('button', { name: 'Vrijgeven als nieuwe versie' }))).toBe(lifecycle === 'REVIEW')
+  expect(Boolean(screen.queryByRole('button', { name: 'Ter beoordeling aanbieden' }))).toBe(lifecycle === 'DRAFT')
+  expect(screen.queryByText('Publicatiecontrole')).toBeNull()
+  expect(screen.queryByText('Kortingscode')).toBeNull()
+  if (lifecycle === 'REMOVED') expect(screen.queryByRole('button', { name: 'Nieuwe conceptversie maken' })).toBeNull()
+})

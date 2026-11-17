@@ -13,6 +13,14 @@ vi.mock('./academy-media-upload',()=>({AcademyMediaUpload:()=> <span>Afbeelding 
 afterEach(()=>{cleanup();vi.resetAllMocks()})
 const files=['WL-001_COURSE_1.2_DRAFT.json','WL-002_COURSE_1.3_DRAFT.json','WL-003_COURSE_1.1_DRAFT.json']
 describe('closed course administration: explicit new drafts', () => {
+ it('hides lifecycle decisions while edited content is not saved', () => {
+  const original = validateAcademyBundle(JSON.parse(readFileSync('content/academy/release-07/WL-003_COURSE_1.1-r07_DRAFT.json', 'utf8')))
+  render(<AcademyBundleEditor initial={original} id="draft" revision={1} workingDraft allowMediaUpload={false} versionActions={<button>Versiebesluit</button>} />)
+  expect(screen.getByRole('button', { name: 'Versiebesluit' })).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Titel', { exact: true }), { target: { value: 'Nog niet opgeslagen' } })
+  expect(screen.queryByRole('button', { name: 'Versiebesluit' })).toBeNull()
+  expect(screen.getByText('Sla uw wijzigingen op voordat u een versie beheert.')).toBeTruthy()
+ })
  it('keeps the confirmation and direct link, and saves further text changes on the same working draft', async () => {
   const original = validateAcademyBundle(JSON.parse(readFileSync('content/academy/release-07/WL-003_COURSE_1.1-r07_DRAFT.json', 'utf8')))
   actions.save.mockResolvedValueOnce({ ok: true, id: 'working-draft', revision: 2 }).mockResolvedValueOnce({ ok: true, id: 'working-draft', revision: 3 })

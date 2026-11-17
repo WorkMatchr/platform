@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -60,7 +60,7 @@ function withAnswers(value: unknown) {
 }
 const sections = [['course', 'Cursus en certificaat'], ['chapter', 'Hoofdstuk en leerdoelen'], ['blocks', 'Lessen en praktijkopdrachten'], ['questions', 'Kennisvragen'], ['exam', 'Eindtoetsvragen'], ['settings', 'Eindtoetsinstellingen'], ['retention', 'Kennisbehoudvragen'], ['sources', 'Bronverwijzingen']]
 
-export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = false, allowMediaUpload = true, workingDraft = false }: { readOnly?: boolean; allowMediaUpload?: boolean; initial: AcademyCourseBundle; id?: string; revision?: number; workingDraft?: boolean }) {
+export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = false, allowMediaUpload = true, workingDraft = false, versionActions }: { readOnly?: boolean; allowMediaUpload?: boolean; initial: AcademyCourseBundle; id?: string; revision?: number; workingDraft?: boolean; versionActions?: ReactNode }) {
   const [bundle, setBundle] = useState(initial)
   const [savedContent, setSavedContent] = useState(JSON.stringify(initial))
   const [editable, setEditable] = useState(!readOnly && (!id || workingDraft))
@@ -153,6 +153,7 @@ export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = fals
     if (!preview) setIndex(blocks.length - 1)
   }
   return <section className="space-y-5" aria-label={readOnly ? "Volledige cursus bekijken" : "Volledige cursus bewerken"}>
+    {!readOnly && versionActions && (JSON.stringify(bundle) === savedContent && activeId === id && activeRevision === revision && !busy ? versionActions : <p>Sla uw wijzigingen op voordat u een versie beheert.</p>)}
     <p>{readOnly ? 'Bekijk de leerdoelen, lessen, vragen en antwoorden per onderdeel. Deze cursusversie is alleen-lezen.' : 'Bestaande cursusversies blijven behouden. U wijzigt de titel en inhoud in een afzonderlijk concept en kunt dat concept later verder bewerken.'}</p>
     {(workingDraft || savedId) && <p className="text-sm text-text-secondary">Titel en lesteksten bewaart u in dit concept. Voor wijzigingen aan vragen, bronnen of de cursusopbouw maakt u eerst een nieuwe conceptversie.</p>}
     <p className="text-sm text-text-secondary">{bundle.chapters.length} hoofdstukken · {bundle.examQuestions.length} eindtoetsvragen · {bundle.retentionQuestions.length} kennisbehoudvragen</p>

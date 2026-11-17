@@ -273,3 +273,4 @@ Zie [legacy intake naar gedeelde Simple Advice Flow](legacy-intake-unification.m
 - [Academy RELEASE-05: inhoudelijke beoordeling, 150 toetsvragen en pilotbesluit](release-v3/app-final/academy-release-05.md)
 
 - [Academy — conceptversies terugvinden en verder bewerken](academy-course-version-repair.md)
+- [Academy — concept verwijderen en intern vaststellen](academy-version-lifecycle.md)

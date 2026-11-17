@@ -11,8 +11,9 @@ import { isLearningRuntimeEnabled, isAcademyAdminReadEnabled, isAcademyCourseDra
 import { parseAuthoringDraft, authoringSchema, canTransition, type AuthoringCourse, type AuthoringState } from './academy-authoring-contract'
 import { createAcademyDefinition } from './academy-course-definition'
 import { readLearningMedia } from './learning-media-storage'
+import { parseInternalReview, type InternalRelease } from './academy-internal-review'
 
-export type AuthoringMetadata = { authoring: { content: AuthoringCourse | AcademyCourseBundle; state: AuthoringState; revision: number; hash: string; reviewedBy?: string; reviewedAt?: string; reviewReason?: string; legalReference?:string }; academy: ReturnType<typeof createAcademyDefinition> }
+export type AuthoringMetadata = { authoring: { content: AuthoringCourse | AcademyCourseBundle; state: AuthoringState; revision: number; hash: string; reviewedBy?: string; reviewedAt?: string; reviewReason?: string; legalReference?:string; mutableDraft?: boolean; removedAt?: string; internalRelease?: InternalRelease }; academy: ReturnType<typeof createAcademyDefinition> }
 export async function requireAcademyReader() {
   if (!isAcademyAdminReadEnabled()) throw new Error('LEARNING_DISABLED')
   const user = await getCurrentUser()
@@ -157,8 +158,9 @@ async function verifyStoredContent(tx: Prisma.TransactionClient, id: string, con
   for(const src of media) if(!await readLearningMedia(src.slice('/learning-media/'.length)))throw Error('MEDIA_NOT_VERIFIED')
 }
 
-export async function transitionAuthoringCourse(id:string,revision:number,to:AuthoringState,reason:string,legalReference?:string){
-  const actor=await requireAuthor()
+export async function transitionAuthoringCourse(id:string,revision:number,to:AuthoringState,reason:string,legalReference?:string, internal?: { evidence?: unknown }){
+  const actor=await (internal ? requireCourseDraftEditor() : requireAuthor())
+  if (internal && !['DRAFT', 'REVIEW', 'APPROVED'].includes(to)) throw Error('LEARNING_DISABLED')
   if(reason.trim().length<10||reason.length>2000)throw new Error('REVIEW_REASON_REQUIRED')
   return getPrisma().$transaction(async tx=>{
     const identity=await tx.learningCourseVersion.findUniqueOrThrow({where:{id},select:{course:{select:{code:true}}}})
@@ -166,6 +168,9 @@ export async function transitionAuthoringCourse(id:string,revision:number,to:Aut
     const version=await tx.learningCourseVersion.findUniqueOrThrow({where:{id}})
     const meta=authoringMetadata(version.sourceMetadata)
     const content = meta.authoring.content
+    if (meta.authoring.removedAt) throw Error('SOURCE_OR_RELEASE_PROTECTED')
+    if (meta.authoring.internalRelease && to === 'DRAFT') throw Error('NEW_VERSION_REQUIRED')
+    if (internal && (!isAcademyBundle(content) || meta.authoring.mutableDraft !== true || version.status !== 'DRAFT' || meta.authoring.state === 'APPROVED')) throw Error('SOURCE_OR_RELEASE_PROTECTED')
     const management = !isAcademyBundle(content) ? content.management : undefined
     if (management && ['REVIEW','APPROVED','PUBLISHED'].includes(to)) {
       if (!authoringSchema.safeParse(content).success) throw Error('INCOMPLETE_LESSONS')
@@ -184,6 +189,12 @@ export async function transitionAuthoringCourse(id:string,revision:number,to:Aut
       else await verifyStoredContent(tx,id,meta.authoring.content)
     }
     const next={...meta,authoring:{...meta.authoring,state:to,revision:revision+1}}
+    if (to === 'APPROVED' && isAcademyBundle(content) && meta.authoring.mutableDraft) {
+      const evidence = parseInternalReview(internal?.evidence)
+      const versions = await tx.learningCourseVersion.findMany({ where: { courseId: version.courseId }, select: { sourceMetadata: true } })
+      const sequence = Math.max(0, ...versions.map(v => (v.sourceMetadata as unknown as AuthoringMetadata)?.authoring?.internalRelease?.sequence ?? 0)) + 1
+      next.authoring.internalRelease = { sequence, hash: meta.authoring.hash, evidence, recordedBy: actor.userId, at: new Date().toISOString() }
+    }
     if (to==='APPROVED' && management) {
       if (management.reviewer.toLowerCase() !== actor.email.toLowerCase()) throw Error('ASSIGNED_REVIEWER_REQUIRED')
       if (management.legalReviewRequired && (!legalReference || legalReference.trim().length<10 || legalReference.length>500)) throw Error('LEGAL_REVIEW_REQUIRED')
@@ -224,7 +235,7 @@ export async function transitionAuthoringCourse(id:string,revision:number,to:Aut
       await tx.learningExamVersion.updateMany({where:{courseVersionId:id,status:'PUBLISHED'},data:{status:'RETIRED'}})
       await tx.learningCourseVersion.update({where:{id},data:{status:'RETIRED'}})
     }else await tx.learningCourseVersion.update({where:{id},data:{sourceMetadata:json(next)}})
-    await tx.marketplaceAuditEvent.create({data:{actorUserId:actor.userId,actorRole:'PLATFORM_ADMIN',entityType:'LearningCourseVersion',entityId:id,action:'ACADEMY_PUBLICATION_TRANSITION',metadata:{from,to,hash:meta.authoring.hash,reason:reason.trim()}}})
+    await tx.marketplaceAuditEvent.create({data:{actorUserId:actor.userId,actorRole:'PLATFORM_ADMIN',entityType:'LearningCourseVersion',entityId:id,action:internal?'ACADEMY_INTERNAL_TRANSITION':'ACADEMY_PUBLICATION_TRANSITION',metadata:json({from,to,hash:meta.authoring.hash,reason:reason.trim(),...(next.authoring.internalRelease ? { internalRelease: next.authoring.internalRelease } : {})})}})
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable,timeout:30000})
 }
 
@@ -233,6 +244,7 @@ export async function prepareBundleRevision(id: string, version: string) {
   await requireCourseDraftEditor()
   if (!/^[a-zA-Z0-9.-]{1,18}$/.test(version)) throw Error('INVALID_NEW_VERSION')
   const source = await getPrisma().learningCourseVersion.findUniqueOrThrow({ where: { id } })
+  if (authoringMetadata(source.sourceMetadata).authoring.removedAt) throw Error('SOURCE_OR_RELEASE_PROTECTED')
   if (await getPrisma().learningCourseVersion.findUnique({ where: { courseId_version: { courseId: source.courseId, version } }, select: { id: true } })) throw Error('NEW_VERSION_REQUIRED')
   const content = authoringMetadata(source.sourceMetadata).authoring.content
   const bundle = structuredClone(validateAcademyBundle(content))

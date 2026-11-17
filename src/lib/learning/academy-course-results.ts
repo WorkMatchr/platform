@@ -30,7 +30,11 @@ export async function readAcademyCourseIndex() {
     },
     orderBy: { code: 'asc' },
   })
-  return courses.map(course => ({ ...course, versions: course.versions.map(({ sourceMetadata, ...version }) => ({ ...version, ...bundleVersionPresentation(sourceMetadata, version.status, course.title) })) }))
+  return courses.map(course => {
+    const versions = course.versions.map(({ sourceMetadata, ...version }) => ({ ...version, ...bundleVersionPresentation(sourceMetadata, version.status, course.title) })).filter(v => !v.removed)
+    const latest = Math.max(0, ...versions.map(v => v.releaseSequence))
+    return { ...course, versions: versions.map(v => ({ ...v, currentInternal: latest > 0 && v.releaseSequence === latest })) }
+  })
 }
 
 export async function readAcademyCourseResults(versionId: string, page: number) {

@@ -4,6 +4,7 @@ import { isAcademyBundle } from '@/lib/learning/academy-bundle-contract'
 import { authoringMetadata } from '@/lib/learning/academy-authoring-service'
 import { AcademyCourseEditor } from '@/components/learning/academy-course-editor'
 import { AcademyCourseReview } from '@/components/learning/academy-course-review'
+import { AcademyVersionActions } from '@/components/learning/academy-version-actions'
 import { allowsAssignedPilot, isLocalPilot } from '@/lib/learning/learning-exam-runtime-version'
 import { PilotResults } from '@/components/learning/pilot-results'
 import Link from 'next/link'
@@ -31,9 +32,9 @@ export default async function CourseVersionPage({ params, searchParams }: {
     <p>{presentation.label}</p>
     {writable && allowsAssignedPilot(version.course.code, version.version) && <p>{version.status==='PUBLISHED'?'Afgeschermde synthetische pilot. Alleen aangewezen testcursisten kunnen zich inschrijven.':'Cursusconcept voor de afgeschermde pilot.'}</p>}
     {editable ? <>
-      {writable && <AcademyCourseReview localClassroom={isLocalPilot() && !isAcademyBundle(editable.authoring.content) && Boolean(editable.authoring.content.management)} legal={!isAcademyBundle(editable.authoring.content) && editable.authoring.content.management?.legalReviewRequired} id={versionId} revision={editable.authoring.revision} state={version.status === 'DRAFT' ? editable.authoring.state : version.status} />}
+      {writable && !presentation.managedDraft && !presentation.removed && <AcademyCourseReview localClassroom={isLocalPilot() && !isAcademyBundle(editable.authoring.content) && Boolean(editable.authoring.content.management)} legal={!isAcademyBundle(editable.authoring.content) && editable.authoring.content.management?.legalReviewRequired} id={versionId} revision={editable.authoring.revision} state={version.status === 'DRAFT' ? editable.authoring.state : version.status} />}
       {isAcademyBundle(editable.authoring.content)
-        ? <AcademyBundleEditor key={versionId} readOnly={!draftEditable} workingDraft={presentation.editable} allowMediaUpload={writable} initial={editable.authoring.content} id={versionId} revision={editable.authoring.revision} />
+        ? <AcademyBundleEditor key={`${versionId}:${editable.authoring.state}`} readOnly={!draftEditable || presentation.removed} workingDraft={presentation.editable} allowMediaUpload={writable} initial={editable.authoring.content} id={versionId} revision={editable.authoring.revision} versionActions={draftEditable && presentation.managedDraft ? <AcademyVersionActions id={versionId} revision={editable.authoring.revision} state={editable.authoring.state} title={`${presentation.title} · ${version.version}`} /> : undefined} />
         : <AcademyCourseEditor allowCopy={writable} id={versionId} revision={editable.authoring.revision} initial={editable.authoring.content} readOnly={!writable || version.status !== 'DRAFT' || editable.authoring.state !== 'DRAFT'} />}
     </> : <p>Historische cursusversie. De oorspronkelijke inhoud is alleen-lezen.</p>}
     {writable && allowsAssignedPilot(version.course.code,version.version) && <PilotResults versionId={versionId} chapterCount={version.chapters.length}/>}

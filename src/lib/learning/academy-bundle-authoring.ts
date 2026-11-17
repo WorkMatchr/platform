@@ -16,7 +16,8 @@ export async function saveBundleDraft(tx: Prisma.TransactionClient, raw: unknown
   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`academy-author:${bundle.definition.courseCode}`},0))::text`
   const source = sourceId ? await tx.learningCourseVersion.findUniqueOrThrow({ where: { id: sourceId }, include: { course: true } }) : null
   if (source && source.course.code !== bundle.definition.courseCode) throw Error('COURSE_IDENTITY_CONFLICT')
-  const sourceMeta = source?.sourceMetadata as { authoring?: { revision: number; hash: string; content: AcademyCourseBundle; state: string; mutableDraft?: boolean; sourceVersionId?: string }; catalogDescriptionAtImport?: string } | null
+  const sourceMeta = source?.sourceMetadata as { authoring?: { revision: number; hash: string; content: AcademyCourseBundle; state: string; mutableDraft?: boolean; sourceVersionId?: string; removedAt?: string }; catalogDescriptionAtImport?: string } | null
+  if (sourceMeta?.authoring?.removedAt) throw Error('SOURCE_OR_RELEASE_PROTECTED')
   const course = await tx.learningCourse.findUnique({ where: { code: bundle.definition.courseCode } })
   // A bundle describes one version. Never write its copy into an existing course:
   // historical enrollments and certificates still reference that catalog identity.
