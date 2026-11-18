@@ -3,7 +3,9 @@ import { randomBytes } from 'node:crypto'
 import { Prisma } from '@/generated/prisma/client'
 import { getPrisma } from '@/lib/prisma'
 import { certificateDesignForIssue } from './certificate-design-issue'
-import { resolveAcademyDefinition } from './academy-course-definition'
+import { PARTICIPATION_TEMPLATE } from './participation-document'
+import { standardCertificateDesign } from './certificate-design-contract'
+import { certificateDesignChecksum } from './certificate-design-pdf'
 
 export { LEARNING_CERTIFICATE_TEMPLATE_VERSION } from './learning-certificate-template'
 const COURSE_CODE = 'WL-001'
@@ -61,6 +63,9 @@ export async function ensureCertificateForPassedExam(userId: string, courseCode 
       const choice = management && typeof management === 'object' && !Array.isArray(management) ? management.certificate : null
       const design = choice === 'STANDARD' ? null : await certificateDesignForIssue(transaction, eligibility.examVersion.courseVersion.course.id, courseCode, choice === 'COURSE_DESIGN')
       if (choice === 'COURSE_DESIGN' && !design) throw Error('CERTIFICATE_DESIGN_NOT_APPROVED')
+      // Old custom designs must be explicitly updated/reviewed before future issuance.
+      if (design && !design.definition.elements.some(e => e.kind === 'text' && e.text.trim().toLocaleUpperCase('nl') === 'BEWIJS VAN DEELNAME')) throw Error('CERTIFICATE_DESIGN_NOT_APPROVED')
+      const participationDesign = design ?? { courseCode, definition: standardCertificateDesign, checksum: certificateDesignChecksum(standardCertificateDesign) }
       const created = await transaction.learningCertificate.create({
         data: {
           userId,
@@ -73,8 +78,8 @@ export async function ensureCertificateForPassedExam(userId: string, courseCode 
           courseTitle: eligibility.examVersion.courseVersion.course.title,
           courseVersion: eligibility.examVersion.courseVersion.version,
           examVersion: eligibility.examVersion.version,
-          designSnapshot: design ? design as Prisma.InputJsonValue : undefined,
-          templateVersion: design ? 'ACADEMY-DESIGN-1' : resolveAcademyDefinition(eligibility.examVersion.courseVersion.course, eligibility.examVersion.courseVersion.sourceMetadata).certificateTemplateVersion,
+          designSnapshot: participationDesign as Prisma.InputJsonValue,
+          templateVersion: PARTICIPATION_TEMPLATE,
           issuedAt: eligibility.submittedAt!,
         },
       })
@@ -116,7 +121,7 @@ export async function getPublicLearningCertificate(certificateNumber: string) {
   if (!/^WM-(?:RIE|ACA)-\d{4}-[0-9A-F]{24}$/.test(canonical)) return null
   return getPrisma().learningCertificate.findUnique({
     where: { certificateNumber: canonical },
-    select: { certificateNumber: true, firstName: true, lastName: true, courseTitle: true, issuedAt: true, status: true },
+    select: { certificateNumber: true, firstName: true, lastName: true, courseTitle: true, issuedAt: true, status: true, templateVersion: true },
   })
 }
 

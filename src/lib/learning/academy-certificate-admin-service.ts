@@ -53,10 +53,10 @@ export async function listAcademyCertificates(input: unknown): Promise<Certifica
   const db = getPrisma()
   const [total, rows] = await db.$transaction([
     db.learningCertificate.count({ where }),
-    db.learningCertificate.findMany({ where, select: { id: true, certificateNumber: true, firstName: true, lastName: true, courseTitle: true, issuedAt: true, status: true },
+    db.learningCertificate.findMany({ where, select: { id: true, certificateNumber: true, firstName: true, lastName: true, courseTitle: true, templateVersion: true, issuedAt: true, status: true },
       orderBy: [{ issuedAt: 'desc' }, { id: 'asc' }], skip: (filter.page - 1) * 25, take: 25 }),
   ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
-  return { rows: rows.map(row => ({ id:row.id,certificateNumber:row.certificateNumber,firstName:row.firstName,lastName:row.lastName,courseTitle:row.courseTitle,status:row.status,issuedAt:row.issuedAt.toISOString() })), total, page: filter.page, pageCount: Math.max(1, Math.ceil(total / 25)) }
+  return { rows: rows.map(row => ({ id:row.id,certificateNumber:row.certificateNumber,firstName:row.firstName,lastName:row.lastName,courseTitle:row.courseTitle,templateVersion:row.templateVersion,status:row.status,issuedAt:row.issuedAt.toISOString() })), total, page: filter.page, pageCount: Math.max(1, Math.ceil(total / 25)) }
 }
 const detailSelect = {
   id: true, certificateNumber: true, firstName: true, lastName: true, courseTitle: true,
@@ -85,7 +85,7 @@ export async function downloadAcademyCertificate(certificateId: string) {
     const current = await db.learningCertificate.findUnique({where:{id:certificateId},select:{status:true}})
     if(current?.status !== 'ACTIVE') throw new AcademyCertificateAdminError(409)
     await db.marketplaceAuditEvent.create({ data: auditData(actor, certificateId, 'PDF_DOWNLOADED', 'SUCCESS') })
-    return { pdf, filename: learningCertificateFilename(certificate.firstName, certificate.lastName, certificate.templateVersion === 'WL-001-CERT-1.0' ? undefined : certificate.courseTitle) }
+    return { pdf, filename: learningCertificateFilename(certificate.firstName, certificate.lastName, certificate.templateVersion === 'WL-001-CERT-1.0' ? undefined : certificate.courseTitle, certificate.templateVersion) }
   } catch (error) {
     await db.marketplaceAuditEvent.create({ data: auditData(actor, certificateId, 'PDF_DOWNLOADED', error instanceof AcademyCertificateAdminError && error.status === 409 ? 'REVOKED' : 'FAILED') })
     throw error

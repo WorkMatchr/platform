@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { ZodError } from 'zod'
 import { Button } from '@/components/ui/button'
 import { fieldClassName } from '@/components/auth/auth-shell'
+import { AcademyQuestionEditor } from './academy-question-editor'
 import { AcademyMediaUpload } from './academy-media-upload'
 import { validateAcademyBundle, type AcademyCourseBundle } from '@/lib/learning/academy-content-standard'
 import { saveCourse, prepareCourseRevision } from '@/app/platformbeheer/academy/cursussen/actions'
@@ -20,7 +21,7 @@ const labels: Record<string, string> = {
   criticalConcept: 'Kritiek onderwerp', legalReviewRequired: 'Juridische beoordeling vereist', sourceIds: 'Broncodes', url: 'Bronverwijzing', scope: 'Toepasselijkheid', status: 'Bronstatus',
   code: 'Code', version: 'Versie', type: 'Soort', data: 'Inhoud', questionCode: 'Vraagcode', src: 'Afbeelding', alt: 'Tekstalternatief', caption: 'Bijschrift',
   prompt: 'Opdracht', tone: 'Presentatie', position: 'Volgorde', learningObjectives: 'Leerdoelen', eyebrow: 'Bovenregel', estimatedDurationLabel: 'Studieduur',
-  certificateTemplateVersion: 'Certificaattype', passingScore: 'Benodigde juiste antwoorden', passingPercentage: 'Slagingspercentage', questionCount: 'Aantal toetsvragen', attemptLimit: 'Maximum pogingen',
+  certificateTemplateVersion: 'Historische templateversie', passingScore: 'Benodigde juiste antwoorden', passingPercentage: 'Slagingspercentage', questionCount: 'Aantal toetsvragen', attemptLimit: 'Maximum pogingen',
   consentCopy: 'Toestemming kennisbehoud', annualConsentCopy: 'Toestemming jaarherinnering', sources: 'Bronnen', checkedAt: 'Broncontroledatum', id: 'Broncode',
 }
 const choices: Record<string, string[]> = {
@@ -28,7 +29,7 @@ const choices: Record<string, string[]> = {
   cognitiveLevel: ['B', 'T', 'A'], status: ['CHECKED', 'MANUAL_REVIEW_REQUIRED'],
   certificateTemplateVersion: ['ACADEMY-CERT-2.0', 'ACADEMY-CERT-1.0', 'WL-001-CERT-1.0'],
 }
-const fixed = new Set(['code', 'courseCode', 'slug', 'questionCode', 'version', 'position', 'chapterNumber', 'formatVersion', 'contentStatus', 'futureLearningBenefit', 'reviewFlags', 'reviewStage', 'bankVersion', 'programVersion', 'selectionPolicyVersion', 'consentVersion', 'annualCheckVersion', 'annualConsentVersion', 'programCode', 'questionCount', 'passingPercentage', 'courseVersion', 'correctAnswer'])
+const fixed = new Set(['code', 'courseCode', 'slug', 'questionCode', 'version', 'position', 'chapterNumber', 'formatVersion', 'contentStatus', 'futureLearningBenefit', 'reviewFlags', 'reviewStage', 'bankVersion', 'programVersion', 'selectionPolicyVersion', 'consentVersion', 'annualCheckVersion', 'annualConsentVersion', 'programCode', 'questionCount', 'passingPercentage', 'courseVersion', 'correctAnswer', 'certificateTemplateVersion'])
 const certificateNames: Record<string, string> = {
   'ACADEMY-CERT-2.0': 'Academy-certificaat van afronding — versie 2',
   'ACADEMY-CERT-1.0': 'Academy-certificaat van afronding — versie 1',
@@ -39,7 +40,7 @@ function ReadableValue({ value, label, field }: { value: Json; label: string; fi
   if (Array.isArray(value)) return <section className="space-y-2"><h4 className="font-semibold">{label}</h4>{value.length ? <ol className="list-decimal space-y-3 pl-5">{value.map((item, at) => <li key={at}><ReadableValue value={item} label={`${label} ${at + 1}`} /></li>)}</ol> : <p>Niet ingevuld.</p>}</section>
   if (value && typeof value === 'object') return <div className="space-y-4">{Object.entries(value).map(([key, item]) => <ReadableValue key={key} field={key} label={labels[key] ?? key} value={item} />)}</div>
   const display = value === null ? 'Niet ingesteld' : typeof value === 'boolean' ? (value ? 'Ja' : 'Nee') : String(value)
-  return <div className="min-w-0"><h4 className="text-sm font-semibold text-text-secondary">{label}</h4><p className="whitespace-pre-wrap break-words leading-relaxed">{field === 'certificateTemplateVersion' ? certificateNames[display] ?? 'Certificaat van cursusafronding' : display || 'Niet ingevuld.'}</p>{field === 'certificateTemplateVersion' && <p className="text-sm text-text-secondary">Technische versie: {display}</p>}</div>
+  return <div className="min-w-0"><h4 className="text-sm font-semibold text-text-secondary">{label}</h4><p className="whitespace-pre-wrap break-words leading-relaxed">{field === 'certificateTemplateVersion' ? certificateNames[display] ?? 'Certificaat van cursusafronding' : display || 'Niet ingevuld.'}</p>{field === 'certificateTemplateVersion' && <p className="text-sm text-text-secondary">Historische technische versie: {display}. Nieuwe uitgifte gebruikt Bewijs van deelname; historische documenten blijven ongewijzigd.</p>}</div>
 }
 
 function ValueEditor({ value, onChange, label, path, locked = false }: { value: Json; onChange: (value: Json) => void; label: string; path: string; locked?: boolean }) {
@@ -58,7 +59,7 @@ function withAnswers(value: unknown) {
   const question = value as AcademyCourseBundle['examQuestions'][number]
   return { ...question, correctAnswer: question.options.filter(option => option.isCorrect).map(option => option.value) }
 }
-const sections = [['course', 'Cursus en certificaat'], ['chapter', 'Hoofdstuk en leerdoelen'], ['blocks', 'Lessen en praktijkopdrachten'], ['questions', 'Kennisvragen'], ['exam', 'Eindtoetsvragen'], ['settings', 'Eindtoetsinstellingen'], ['retention', 'Kennisbehoudvragen'], ['sources', 'Bronverwijzingen']]
+const sections = [['course', 'Cursus en bewijs van deelname'], ['chapter', 'Hoofdstuk en leerdoelen'], ['blocks', 'Lessen en praktijkopdrachten'], ['questions', 'Kennisvragen'], ['exam', 'Eindtoetsvragen'], ['settings', 'Eindtoetsinstellingen'], ['retention', 'Kennisbehoudvragen'], ['sources', 'Bronverwijzingen']]
 
 export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = false, allowMediaUpload = true, workingDraft = false, versionActions }: { readOnly?: boolean; allowMediaUpload?: boolean; initial: AcademyCourseBundle; id?: string; revision?: number; workingDraft?: boolean; versionActions?: ReactNode }) {
   const [bundle, setBundle] = useState(initial)
@@ -89,7 +90,7 @@ export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = fals
     try {
       const result = await prepareCourseRevision(activeId, version)
       if (!result.ok) { setMessage(result.message); return }
-      setBundle(result.bundle); setEditable(true); setSavedId(undefined); setMessage('Nieuwe conceptversie voorbereid, nog niet opgeslagen. Wijzig de titel bij ‘Cursus en certificaat’ en de tekst bij ‘Lessen en praktijkopdrachten’. Kies daarna ‘Conceptversie opslaan’.')
+      setBundle(result.bundle); setEditable(true); setSavedId(undefined); setMessage('Nieuwe conceptversie voorbereid, nog niet opgeslagen. Wijzig de titel bij ‘Cursus en bewijs van deelname’ en de tekst bij ‘Lessen en praktijkopdrachten’. Kies daarna ‘Conceptversie opslaan’.')
     } catch { setMessage('De voorbereiding is niet gelukt. Er is niets opgeslagen.') }
     finally { operation.current = false; setBusy(false); requestAnimationFrame(() => alert.current?.focus()) }
   }
@@ -139,6 +140,7 @@ export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = fals
     selected = current[key][index]
     replace = value => setBundle({ ...bundle, chapters: bundle.chapters.map((item, at) => at === chapter ? { ...item, [key]: item[key].map((entry, position) => position === index ? (key === 'questions' ? withAnswers(value) : value) : entry) } : item) })
   }
+  const isQuestion = ['questions', 'exam', 'retention'].includes(part)
   const length = part === 'exam' ? 50 : part === 'retention' ? 100 : part === 'blocks' ? current.blocks.length : part === 'questions' ? current.questions.length : 0
   const entries = part === 'exam' ? bundle.examQuestions : part === 'retention' ? bundle.retentionQuestions : part === 'blocks' ? current.blocks : part === 'questions' ? current.questions : []
   const entryLabel = (at: number) => {
@@ -155,7 +157,7 @@ export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = fals
   return <section className="space-y-5" aria-label={readOnly ? "Volledige cursus bekijken" : "Volledige cursus bewerken"}>
     {!readOnly && versionActions && (JSON.stringify(bundle) === savedContent && activeId === id && activeRevision === revision && !busy ? versionActions : <p>Sla uw wijzigingen op voordat u een versie beheert.</p>)}
     <p>{readOnly ? 'Bekijk de leerdoelen, lessen, vragen en antwoorden per onderdeel. Deze cursusversie is alleen-lezen.' : 'Bestaande cursusversies blijven behouden. U wijzigt de titel en inhoud in een afzonderlijk concept en kunt dat concept later verder bewerken.'}</p>
-    {(workingDraft || savedId) && <p className="text-sm text-text-secondary">Titel en lesteksten bewaart u in dit concept. Voor wijzigingen aan vragen, bronnen of de cursusopbouw maakt u eerst een nieuwe conceptversie.</p>}
+    {(workingDraft || savedId) && <p className="text-sm text-text-secondary">Titel, lesteksten en vragen bewaart u in dit werkconcept. Bestaande bronversies en cursistgegevens blijven behouden.</p>}
     <p className="text-sm text-text-secondary">{bundle.chapters.length} hoofdstukken · {bundle.examQuestions.length} eindtoetsvragen · {bundle.retentionQuestions.length} kennisbehoudvragen</p>
     <Button type="button" variant="outline" onClick={exportBundle}>Cursus exporteren</Button>
     {!readOnly && activeId && <div className="space-y-3 rounded-card border border-border bg-surface p-4">
@@ -168,18 +170,28 @@ export function AcademyBundleEditor({ initial, id, revision = 0, readOnly = fals
     <p ref={alert} tabIndex={-1} role="status" aria-live="polite" className="break-words whitespace-pre-wrap">{message.startsWith('Conceptversie opgeslagen') && JSON.stringify(bundle) !== savedContent ? 'Uw laatste wijzigingen zijn nog niet opgeslagen.' : message}</p>
     {savedId && <Link className="inline-flex min-h-11 items-center underline" href={`/platformbeheer/academy/cursussen/${savedId}`}>Bekijk opgeslagen concept</Link>}
     <div className="grid gap-3 sm:grid-cols-2">
-      <label>Onderdeel<select className={fieldClassName} value={part} onChange={event => { setPart(event.target.value); setIndex(0) }}>{sections.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      {['chapter', 'blocks', 'questions'].includes(part) && <label>Hoofdstuk<select className={fieldClassName} value={chapter} onChange={event => { setChapter(Number(event.target.value)); setIndex(0) }}>{bundle.chapters.map((item, at) => <option key={item.slug} value={at}>{at + 1}. {item.title}</option>)}</select></label>}
-      {length > 0 && <label>Onderdeelnummer<select className={fieldClassName} value={index} onChange={event => setIndex(Number(event.target.value))}>{Array.from({ length }, (_, at) => <option key={at} value={at}>{entryLabel(at)}</option>)}</select></label>}
+      <label>Onderdeel<select className={fieldClassName} value={part} onChange={event => { setPart(event.target.value); setChapter(0); setIndex(0) }}>{sections.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      {['chapter', 'blocks'].includes(part) && <label>Hoofdstuk<select className={fieldClassName} value={chapter} onChange={event => { setChapter(Number(event.target.value)); setIndex(0) }}>{bundle.chapters.map((item, at) => <option key={item.slug} value={at}>{at + 1}. {item.title}</option>)}</select></label>}
+      {!isQuestion && length > 0 && <label>Onderdeelnummer<select className={fieldClassName} value={index} onChange={event => setIndex(Number(event.target.value))}>{Array.from({ length }, (_, at) => <option key={at} value={at}>{entryLabel(at)}</option>)}</select></label>}
     </div>
-    {length > 0 && <nav aria-label="Bladeren door cursusinhoud" className="flex flex-wrap items-center gap-3"><Button variant="outline" disabled={index === 0} onClick={() => setIndex(at => at - 1)}>Vorige</Button><p role="status">{sections.find(([key]) => key === part)?.[1]}: {index + 1} van {length}</p><Button variant="outline" disabled={index >= length - 1} onClick={() => setIndex(at => at + 1)}>Volgende</Button></nav>}
+    {!isQuestion && length > 0 && <nav aria-label="Bladeren door cursusinhoud" className="flex flex-wrap items-center gap-3"><Button variant="outline" disabled={index === 0} onClick={() => setIndex(at => at - 1)}>Vorige</Button><p role="status">{sections.find(([key]) => key === part)?.[1]}: {index + 1} van {length}</p><Button variant="outline" disabled={index >= length - 1} onClick={() => setIndex(at => at + 1)}>Volgende</Button></nav>}
+    <div className={isQuestion ? 'grid min-w-0 gap-4 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)]' : ''}>
+    {isQuestion && <nav aria-label="Vragen per hoofdstuk" className="min-w-0 space-y-3">
+      <label>Hoofdstuk<select className={fieldClassName} value={chapter} onChange={e => { const at = Number(e.target.value); setChapter(at); setIndex(part === 'questions' ? 0 : (entries as AcademyCourseBundle['examQuestions']).findIndex(q => q.chapterNumber === at + 1)) }}>{bundle.chapters.map((c, at) => <option key={c.slug} value={at}>{at + 1}. {c.title}</option>)}</select></label>
+      <ul className="space-y-2">{entries.map((entry, at) => ({ q: entry as AcademyCourseBundle['examQuestions'][number], at })).filter(({ q }) => q.chapterNumber === chapter + 1).map(({ q, at }, position) => <li key={q.code}><button type="button" aria-current={index === at ? 'true' : undefined} className={`w-full break-words rounded-card border p-3 text-left ${index === at ? 'border-primary bg-surface font-semibold' : 'border-border'}`} onClick={() => setIndex(at)}>{position + 1}. {q.questionText}{index === at && <span className="sr-only"> — geselecteerd</span>}</button></li>)}</ul>
+    </nav>}
     <fieldset disabled={!readOnly && (!editable || busy)} className="min-w-0 space-y-4 rounded-card border border-border bg-surface p-4 sm:p-6">
       <legend className="sr-only">Geselecteerde cursusinhoud</legend>
       {preview && <figure className="space-y-2"><Image src={preview.src} alt={preview.alt} width={640} height={360} unoptimized className="h-auto max-w-full" /><figcaption>{preview.caption}</figcaption></figure>}
-      {readOnly ? <ReadableValue value={selected as Json} label="Cursusinhoud" /> : <ValueEditor value={selected as Json} path={part} label="Bewerken" onChange={replace} />}
+      {isQuestion && !readOnly ? <AcademyQuestionEditor question={selected as AcademyCourseBundle['examQuestions'][number]} sources={bundle.sources} onChange={value => {
+        replace(value)
+        if (part === 'questions') setBundle(old => ({ ...old, chapters: old.chapters.map((c, at) => at !== chapter ? c : { ...c, questions: c.questions.map((q, i) => i === index ? value : q), blocks: c.blocks.map(b => b.questionCode === value.code ? { ...b, type: value.type, data: { ...b.data, prompt: value.questionText } } : b) }) }))
+      }} /> : readOnly ? <ReadableValue value={selected as Json} label="Cursusinhoud" /> : <ValueEditor value={selected as Json} path={part} label="Bewerken" onChange={replace} />}
       {!readOnly && allowMediaUpload && part === 'blocks' && <AcademyMediaUpload onUploaded={imageUploaded} />}
+      {isQuestion && !readOnly && <Button type="button" disabled={!editable || busy} onClick={save}>Vraag opslaan</Button>}
     </fieldset>
-    {!readOnly && <Button type="button" disabled={!editable || busy} onClick={save}>{busy && editable ? 'Bezig met opslaan…' : 'Conceptversie opslaan'}</Button>}
+    </div>
+    {!readOnly && !isQuestion && <Button type="button" disabled={!editable || busy} onClick={save}>{busy && editable ? 'Bezig met opslaan…' : 'Conceptversie opslaan'}</Button>}
   </section>
 }
 

@@ -11,7 +11,7 @@ vi.mock('@/lib/authorization', () => ({ getCurrentUser: vi.fn(), requireUser: vi
 vi.mock('@/components/learning/pilot-results', () => ({ PilotResults: () => <span>Pilotresultaten</span> }))
 vi.mock('@/components/learning/course-discount-form', () => ({ CourseDiscountForm: () => <span>Kortingscode</span> }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: state.push, refresh: vi.fn() }) }))
-vi.mock('@/lib/learning/academy-course-results', () => ({ readAcademyCourseResults: state.read, readCourseReport: async () => [] }))
+vi.mock('@/lib/learning/academy-course-results', () => ({ readAcademyCourseIndex: async () => [], readAcademyCourseResults: state.read, readCourseReport: async () => [] }))
 vi.mock('@/components/learning/academy-course-review', () => ({ AcademyCourseReview: () => <span>Publicatiecontrole</span> }))
 vi.mock('@/components/learning/academy-media-upload', () => ({ AcademyMediaUpload: () => <span>Upload</span> }))
 vi.mock('@/lib/maintenance/preview-isolation', () => ({ isPreviewInfrastructureAccepted: () => true }))

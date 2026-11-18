@@ -5,8 +5,10 @@ import { pilotDistribution } from './academy-pilot-time'
 import { notFound } from 'next/navigation'
 import { getPrisma } from '@/lib/prisma'
 import { requirePlatformOperator } from '@/lib/platform-admin/platform-admin-authorization'
-import { isAcademyAdminReadEnabled } from './learning-runtime-policy'
+import { isLearningRuntimeEnabled, isAcademyAdminReadEnabled } from './learning-runtime-policy'
 import { bundleVersionPresentation } from './academy-bundle-version-policy'
+
+import { allowsAssignedPilot, allowsStudentPilot, COURSE_CODE, COURSE_VERSION } from './learning-exam-runtime-version'
 
 const coursesPath = '/platformbeheer/academy/cursussen'
 
@@ -23,15 +25,23 @@ export async function readAcademyCourseIndex() {
       id: true,
       title: true,
       code: true,
+      status: true,
       versions: {
-        select: { id: true, version: true, status: true, sourceMetadata: true },
+        select: { id: true, version: true, status: true, sourceMetadata: true, _count: { select: { enrollments: true } }, enrollments: { where: currentAcademyAccess(), select: { id: true }, take: 1 } },
         orderBy: { createdAt: 'desc' },
       },
     },
     orderBy: { code: 'asc' },
   })
   return courses.map(course => {
-    const versions = course.versions.map(({ sourceMetadata, ...version }) => ({ ...version, ...bundleVersionPresentation(sourceMetadata, version.status, course.title) })).filter(v => !v.removed)
+    const versions = course.versions.map(({ sourceMetadata, enrollments, ...version }) => {
+      const presentation = bundleVersionPresentation(sourceMetadata, version.status, course.title)
+      const runtime = isLearningRuntimeEnabled() && course.status === 'PUBLISHED' && !presentation.removed
+      const offered = runtime && version.status === 'PUBLISHED' && ((course.code === COURSE_CODE && version.version === COURSE_VERSION) || allowsStudentPilot(course.code, version.version) || allowsAssignedPilot(course.code, version.version))
+      return { ...version, ...presentation, offered, participantCount: version._count.enrollments,
+        available: Boolean(offered || (runtime && ['PUBLISHED', 'RETIRED'].includes(version.status) && enrollments.length)),
+      }
+    }).filter(v => !v.removed)
     const latest = Math.max(0, ...versions.map(v => v.releaseSequence))
     return { ...course, versions: versions.map(v => ({ ...v, currentInternal: latest > 0 && v.releaseSequence === latest })) }
   })

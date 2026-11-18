@@ -274,3 +274,5 @@ Zie [legacy intake naar gedeelde Simple Advice Flow](legacy-intake-unification.m
 
 - [Academy — conceptversies terugvinden en verder bewerken](academy-course-version-repair.md)
 - [Academy — concept verwijderen en intern vaststellen](academy-version-lifecycle.md)
+
+- [Academy — definitieve UX, interne kwaliteitscontrole en bewijs van deelname](academy-final-ux.md)

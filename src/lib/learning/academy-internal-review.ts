@@ -1,28 +1,28 @@
 import { z } from 'zod'
 
-const approval = z.object({
-  reviewer: z.string().trim().min(3).max(200),
-  date: z.iso.date(),
-  reference: z.string().trim().min(10).max(500),
-  decision: z.literal('AKKOORD'),
-}).strict()
-
-// An operator records received human decisions, never an inferred approval.
+export const qualityChecks = {
+  factualAccuracy: 'Feitelijke juistheid gecontroleerd',
+  legalCurrency: 'Wettelijke informatie waar relevant juist en actueel',
+  comprehensible: 'Lesinhoud begrijpelijk',
+  correctAnswers: 'Juiste antwoorden en feedback gecontroleerd',
+  alignment: 'Lesstof, leerdoelen en toetsen sluiten op elkaar aan',
+  sources: 'Bronverwijzingen gecontroleerd',
+} as const
 export const internalReviewSchema = z.object({
-  content: approval,
-  legal: approval,
-  assessment: approval,
-  confirmed: z.literal(true),
+  model: z.literal('INTERNAL_QUALITY_V1'),
+  decision: z.literal('AKKOORD'),
+  checks: z.object({ factualAccuracy: z.literal(true), legalCurrency: z.literal(true), comprehensible: z.literal(true), correctAnswers: z.literal(true), alignment: z.literal(true), sources: z.literal(true) }).strict(),
 }).strict()
 export type InternalReviewEvidence = z.infer<typeof internalReviewSchema>
-
+// Historical three-discipline evidence remains unchanged in stored releases.
+type LegacyApproval = { reviewer: string; date: string; reference: string; decision: 'AKKOORD' }
+type LegacyReview = { content: LegacyApproval; legal: LegacyApproval; assessment: LegacyApproval; confirmed: true }
 export function parseInternalReview(value: unknown) {
   const parsed = internalReviewSchema.safeParse(value)
-  if (!parsed.success || [parsed.data.content, parsed.data.legal, parsed.data.assessment].some(r => r.date > new Date().toISOString().slice(0, 10))) throw Error('INTERNAL_APPROVALS_REQUIRED')
+  if (!parsed.success) throw Error('INTERNAL_APPROVALS_REQUIRED')
   return parsed.data
 }
-
-export type InternalRelease = { sequence: number; hash: string; evidence: InternalReviewEvidence; recordedBy: string; at: string }
+export type InternalRelease = { sequence: number; hash: string; evidence: InternalReviewEvidence | LegacyReview; recordedBy: string; at: string }
 export function internalReleaseSequence(metadata: unknown) {
   const a = (metadata as { authoring?: { state?: string; hash?: string; internalRelease?: InternalRelease; removedAt?: string } } | null)?.authoring
   const release = a?.internalRelease

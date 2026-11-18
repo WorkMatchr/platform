@@ -1,4 +1,5 @@
 'use client'
+import { internalReviewSchema, qualityChecks } from '@/lib/learning/academy-internal-review'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -14,7 +15,6 @@ export function AcademyCourseReview({
   id,
   revision,
   state,
-  legal = false,
   localClassroom = false,
 }: {
   id: string
@@ -23,7 +23,8 @@ export function AcademyCourseReview({
   legal?: boolean
   localClassroom?: boolean
 }) {
-  const [reference, setReference] = useState('')
+  const [checks, setChecks] = useState<Record<string, boolean>>({})
+  const evidence = { model: 'INTERNAL_QUALITY_V1', decision: 'AKKOORD', checks }
   const [reason, setReason] = useState(''),
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false)
@@ -41,17 +42,7 @@ export function AcademyCourseReview({
           onChange={(e) => setReason(e.target.value)}
         />
       </label>
-      {state === 'REVIEW' && legal && (
-        <label>
-          Referentie juridische goedkeuring
-          <input
-            className={fieldClassName}
-            maxLength={500}
-            value={reference}
-            onChange={(e) => setReference(e.target.value)}
-          />
-        </label>
-      )}
+      {state === 'REVIEW' && <fieldset><legend>Interne kwaliteitscontrole</legend>{Object.entries(qualityChecks).map(([key, label]) => <label key={key} className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={checks[key] === true} onChange={e => setChecks({ ...checks, [key]: e.target.checked })} />{label}</label>)}</fieldset>}
       <p>
         Goedkeuren legt uw eigen inhoudelijke beoordeling vast voor deze exacte revisie. Technische controles
         vervangen die beoordeling niet.
@@ -62,11 +53,11 @@ export function AcademyCourseReview({
           .map((s) => (
             <Button
               key={s}
-              disabled={busy || reason.trim().length < 10}
+              disabled={busy || reason.trim().length < 10 || (s === 'APPROVED' && !internalReviewSchema.safeParse(evidence).success)}
               onClick={async () => {
                 setBusy(true)
                 try {
-                  const result = await changeCourseState(id, revision, s, reason, reference)
+                  const result = await changeCourseState(id, revision, s, reason, undefined, evidence)
                   setMessage(result.ok ? 'Opgeslagen.' : result.message)
                   if (result.ok) router.refresh()
                 } finally {

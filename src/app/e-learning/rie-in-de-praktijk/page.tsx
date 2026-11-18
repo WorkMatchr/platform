@@ -8,7 +8,7 @@ import { Text } from '@/components/ui/text'
 import { publicLearning } from '@/content/public-learning'
 
 const title = 'RI&E in de praktijk — online RI&E-opleiding | WorkMatchr'
-const description = `Leer de RI&E toepassen in 10 hoofdstukken. Online in uw eigen tempo, met oefeningen, een eindtoets en certificaat van afronding. Binnenkort beschikbaar vanaf ${publicLearning.individualPrice}.`
+const description = `Leer de RI&E toepassen in 10 hoofdstukken. Online in uw eigen tempo, met oefeningen, een eindtoets en bewijs van deelname. Binnenkort beschikbaar vanaf ${publicLearning.individualPrice}.`
 export const metadata: Metadata = { title, description, alternates: { canonical: publicLearning.href }, openGraph: { title, description, url: publicLearning.href } }
 
 export default function RieLearningPage() {
@@ -22,9 +22,9 @@ export default function RieLearningPage() {
       <Text className="mt-4 max-w-3xl text-text-secondary">U volgt de opleiding straks volledig online en in uw eigen tempo. Praktijkvoorbeelden en oefeningen helpen u de kennis toe te passen.</Text>
       <ol className="mt-6 grid gap-4 md:grid-cols-2">{publicLearning.chapters.map((chapter, index) => <li key={chapter}><Card className="h-full"><Heading as="h3" size="h3">H{index + 1} — {chapter}</Heading></Card></li>)}</ol>
     </Section>
-    <Section spacing="compact" aria-labelledby="exam-title"><Heading as="h2" size="h2" id="exam-title">Eindtoets en certificaat van afronding</Heading>
-      <Text className="mt-4 max-w-3xl text-text-secondary">De opleiding sluit af met een eindtoets van 50 vragen. U slaagt bij minimaal 40 van de 50 vragen goed: 40/50 = 80%. Na het afronden van de opleiding en behalen van de eindtoets ontvangt u een certificaat van afronding.</Text>
-      <Card variant="subtle" className="mt-6 max-w-3xl"><Heading as="h3" size="h3">Wat betekent het certificaat?</Heading><Text className="mt-3 text-text-secondary">Het certificaat bevestigt dat u deze opleiding heeft afgerond en de eindtoets heeft behaald. Het is geen wettelijk erkend diploma, beroepscertificering of bewijs dat uw organisatie aan alle arboverplichtingen voldoet. Het vervangt geen RI&E, deskundige toetsing of professioneel advies.</Text></Card>
+    <Section spacing="compact" aria-labelledby="exam-title"><Heading as="h2" size="h2" id="exam-title">Eindtoets en bewijs van deelname</Heading>
+      <Text className="mt-4 max-w-3xl text-text-secondary">De opleiding sluit af met een eindtoets van 50 vragen. U slaagt bij minimaal 40 van de 50 vragen goed: 40/50 = 80%. Na het afronden van de opleiding en behalen van de eindtoets ontvangt u een bewijs van deelname.</Text>
+      <Card variant="subtle" className="mt-6 max-w-3xl"><Heading as="h3" size="h3">Wat betekent het bewijs van deelname?</Heading><Text className="mt-3 text-text-secondary">Het bewijs van deelname bevestigt deelname en cursusafronding. Het behalen van de eindtoets is een afzonderlijke kenniscontrole. Het is geen wettelijk erkend diploma, beroepscertificering of bewijs dat uw organisatie aan alle arboverplichtingen voldoet. Het vervangt geen RI&E, deskundige toetsing of professioneel advies.</Text></Card>
     </Section>
     <Section spacing="compact" className="bg-surface" aria-labelledby="retention-title"><Heading as="h2" size="h2" id="retention-title">Optioneel: uw kennis onderhouden</Heading>
       <Text className="mt-4 max-w-3xl text-text-secondary">Na afloop is vrijwillig 12 weken kennisbehoud voorzien, met 5 vragen per week. Daarnaast is een optionele jaarherinnering met een 10-vragencheck voorzien. Deelname is vrijwillig en staat los van het certificaat; een kennischeck verlengt of vernieuwt het certificaat niet.</Text>

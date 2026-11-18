@@ -74,7 +74,7 @@ export function CertificateDesigner({data,selected,readOnly=false,allowPublicati
   change({...design,elements:[...design.elements,element]});setChosen(id)
  }
  return <div className="space-y-5">
- <header><p className="text-sm text-text-secondary">Academy · Certificaten · Sjablonen</p><h1 className="text-2xl font-bold">Certificaatontwerper</h1><p className="mt-2 text-text-secondary">Ontwerp, controleer en kies het certificaat voor uw e-learning. Uitgegeven certificaten veranderen niet.</p></header>
+ <header><p className="text-sm text-text-secondary">Academy · Bewijs van deelname · Sjablonen</p><h1 className="text-2xl font-bold">Ontwerper bewijs van deelname</h1><p className="mt-2 text-text-secondary">Ontwerp en controleer een bewijs van deelname. Het document is geen erkend diploma of beroepskwalificatie. Historische certificaten veranderen niet.</p></header>
  <div className="flex flex-wrap items-end gap-3">
  <label className="min-w-64">Sjabloon<select className={fieldClassName} value={selected?.id??''} onChange={e=>navigate(e.target.value)}><option value="">{readOnly?'Voorbeeld WorkMatchr-standaardsjabloon':'Nieuw WorkMatchr-standaardsjabloon'}</option>{data.designs.map(d=><option key={d.id} value={d.id}>{d.name} · versie {d.version} · {designStateLabels[d.state as DesignState]}</option>)}</select></label>
  {!readOnly&&selected&&<><Button variant="outline" disabled={readOnly||busy||dirty} onClick={()=>operation(()=>duplicateDesign(selected.id,false))}>Dupliceren</Button><Button variant="outline" disabled={readOnly||busy||dirty} onClick={()=>operation(()=>duplicateDesign(selected.id,true))}>Nieuwe conceptversie</Button></>}
@@ -116,10 +116,10 @@ export function CertificateDesigner({data,selected,readOnly=false,allowPublicati
  {!allowPublication&&<p>U kunt een concept ontwerpen en bekijken zodra bewerken is vrijgegeven. Activeren, koppelen en echte certificaten uitgeven blijven gesloten.</p>}
  </section>
  <section className="min-w-0 space-y-3" aria-label="Certificaatvoorbeeld">
- <h2 className="text-xl font-semibold">Livevoorbeeld — geen geldig certificaat</h2>
+ <h2 className="text-xl font-semibold">Livevoorbeeld — geen geldig bewijs van deelname</h2>
  <p className="text-sm text-text-secondary">Synthetische voorbeeldgegevens. Het voorbeeld gebruikt exact dezelfde PDF-weergave als de download. Tekst verkleint zo nodig binnen het gekozen blok; onleesbare of overlappende inhoud wordt geweigerd.</p>
  {previewBusy&&<p role="status">Voorbeeld wordt bijgewerkt…</p>}{previewError&&<p role="alert">{previewError}</p>}
- {pdf&&<>{image&&<Image unoptimized src={image} width={1263} height={893} alt="Certificaatvoorbeeld met synthetische gegevens; geen geldig certificaat" className="h-auto w-full rounded-card border border-border bg-white"/>}<a href={pdf} download="Voorbeeld-certificaat.pdf" className="inline-flex min-h-11 items-center rounded-control px-3 underline focus-visible:outline-2">Voorbeeld-PDF downloaden</a></>}
+ {pdf&&<>{image&&<Image unoptimized src={image} width={1263} height={893} alt="Bewijs van deelname met synthetische gegevens; geen geldig document" className="h-auto w-full rounded-card border border-border bg-white"/>}<a href={pdf} download="Voorbeeld-bewijs-van-deelname.pdf" className="inline-flex min-h-11 items-center rounded-control px-3 underline focus-visible:outline-2">Voorbeeld-PDF downloaden</a></>}
  </section>
  </div>
  {!readOnly&&allowPublication&&selected&&<section className="space-y-3 rounded-card border border-border p-4"><h2 className="text-xl font-semibold">Review en publicatie</h2><p>Controleer tekst, afbeeldingen, lange namen en afdrukbaarheid. Activering van een nieuwe versie vervangt de vorige versie voor toekomstige uitgiften op bestaande koppelingen. Bestaande certificaten blijven gelijk.</p><label className="block">Onderbouwing<textarea className={fieldClassName} value={reason} minLength={10} maxLength={500} onChange={e=>setReason(e.target.value)}/></label><div className="flex flex-wrap gap-2">{(['DRAFT','REVIEW','APPROVED','ACTIVE','ARCHIVED'] as const).filter(s=>canTransitionDesign(selected.state as DesignState,s)).map(s=><Button key={s} variant="outline" disabled={busy||dirty||reason.trim().length<10} onClick={()=>operation(()=>changeDesignState(selected.id,selected.revision,s,reason))}>Naar {designStateLabels[s]}</Button>)}</div></section>}

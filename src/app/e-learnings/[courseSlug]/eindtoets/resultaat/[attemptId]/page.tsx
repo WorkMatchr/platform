@@ -1,3 +1,4 @@
+import { learningDocumentLabel } from '@/lib/learning/participation-document'
 import { findAcademyCourseByAttempt } from '@/lib/learning/academy-course-service'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -36,7 +37,7 @@ export default async function FinalExamResultPage({ params }: { params: Promise<
         </li>)}</ul>
         <p className="mt-3 text-sm leading-6 text-text-secondary">De toets toont geen antwoorden per vraag. Gebruik deze onderwerpen als richting voor herhaling.</p>
       </section>}
-      {result.passed && <div className="space-y-3 rounded-card border border-success/30 bg-success/10 p-4 leading-6"><p>U heeft de eindtoets behaald. Dit resultaat is geen beroepskwalificatie of certificering als arbokerndeskundige.</p>{certificate ? <Link className="inline-flex min-h-11 items-center rounded-control bg-brand-primary px-4 font-semibold text-text-on-dark" href={`/api/learning/certificates/${certificate.id}/pdf`}>Certificaat downloaden</Link> : <p>Vul uw voor- en achternaam in om uw certificaat uit te geven. <Link className="font-semibold text-brand-primary underline" href={`/e-learnings/certificaat/gegevens?course=${encodeURIComponent(course.code)}&version=${course.courseVersionId}`}>Naam invullen</Link></p>}</div>}
+      {result.passed && <div className="space-y-3 rounded-card border border-success/30 bg-success/10 p-4 leading-6"><p>U heeft de eindtoets behaald. Dit resultaat is geen beroepskwalificatie of certificering als arbokerndeskundige.</p>{certificate ? <Link className="inline-flex min-h-11 items-center rounded-control bg-brand-primary px-4 font-semibold text-text-on-dark" href={`/api/learning/certificates/${certificate.id}/pdf`}>{learningDocumentLabel(certificate.templateVersion)} downloaden</Link> : <p>Vul uw voor- en achternaam in voor uw bewijs van deelname. <Link className="font-semibold text-brand-primary underline" href={`/e-learnings/certificaat/gegevens?course=${encodeURIComponent(course.code)}&version=${course.courseVersionId}`}>Naam invullen</Link></p>}</div>}
       {!result.passed && <p className="text-sm text-text-secondary">Uw eerdere poging blijft in uw poginghistorie staan. Op de eindtoetspagina ziet u of een nieuwe poging beschikbaar is.</p>}
       <div className="flex flex-wrap gap-3">
         <Link href={`/e-learnings/${courseSlug}/eindtoets`} className="inline-flex min-h-11 items-center rounded-control border border-border px-4 font-semibold text-brand-primary">Terug naar eindtoets</Link>

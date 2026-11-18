@@ -158,7 +158,7 @@ async function verifyStoredContent(tx: Prisma.TransactionClient, id: string, con
   for(const src of media) if(!await readLearningMedia(src.slice('/learning-media/'.length)))throw Error('MEDIA_NOT_VERIFIED')
 }
 
-export async function transitionAuthoringCourse(id:string,revision:number,to:AuthoringState,reason:string,legalReference?:string, internal?: { evidence?: unknown }){
+export async function transitionAuthoringCourse(id:string,revision:number,to:AuthoringState,reason:string,legalReference?:string, internal?: { evidence?: unknown }, qualityReview?: unknown){
   const actor=await (internal ? requireCourseDraftEditor() : requireAuthor())
   if (internal && !['DRAFT', 'REVIEW', 'APPROVED'].includes(to)) throw Error('LEARNING_DISABLED')
   if(reason.trim().length<10||reason.length>2000)throw new Error('REVIEW_REASON_REQUIRED')
@@ -174,7 +174,7 @@ export async function transitionAuthoringCourse(id:string,revision:number,to:Aut
     const management = !isAcademyBundle(content) ? content.management : undefined
     if (management && ['REVIEW','APPROVED','PUBLISHED'].includes(to)) {
       if (!authoringSchema.safeParse(content).success) throw Error('INCOMPLETE_LESSONS')
-      if (!management.objectives || !management.reviewer || management.regularGrossCents === null ||
+      if (!management.objectives || management.regularGrossCents === null ||
           !management.certificate || !management.audience || !management.description ||
           (management.promotionalGrossCents !== null && management.promotionalGrossCents >= management.regularGrossCents))
         throw Error('MANAGEMENT_INCOMPLETE')
@@ -189,17 +189,13 @@ export async function transitionAuthoringCourse(id:string,revision:number,to:Aut
       else await verifyStoredContent(tx,id,meta.authoring.content)
     }
     const next={...meta,authoring:{...meta.authoring,state:to,revision:revision+1}}
-    if (to === 'APPROVED' && isAcademyBundle(content) && meta.authoring.mutableDraft) {
-      const evidence = parseInternalReview(internal?.evidence)
+    if (to === 'APPROVED') {
+      const evidence = parseInternalReview(internal?.evidence ?? qualityReview)
       const versions = await tx.learningCourseVersion.findMany({ where: { courseId: version.courseId }, select: { sourceMetadata: true } })
       const sequence = Math.max(0, ...versions.map(v => (v.sourceMetadata as unknown as AuthoringMetadata)?.authoring?.internalRelease?.sequence ?? 0)) + 1
       next.authoring.internalRelease = { sequence, hash: meta.authoring.hash, evidence, recordedBy: actor.userId, at: new Date().toISOString() }
     }
-    if (to==='APPROVED' && management) {
-      if (management.reviewer.toLowerCase() !== actor.email.toLowerCase()) throw Error('ASSIGNED_REVIEWER_REQUIRED')
-      if (management.legalReviewRequired && (!legalReference || legalReference.trim().length<10 || legalReference.length>500)) throw Error('LEGAL_REVIEW_REQUIRED')
-    }
-    if(to==='APPROVED')Object.assign(next.authoring,{reviewedBy:actor.userId,reviewedAt:new Date().toISOString(),reviewReason:reason.trim(),...(management?.legalReviewRequired?{legalReference:legalReference?.trim()}:{})})
+    if(to==='APPROVED')Object.assign(next.authoring,{reviewedBy:actor.userId,reviewedAt:new Date().toISOString(),reviewReason:reason.trim(),...(legalReference?.trim()?{legalReference:legalReference.trim()}:{})})
     if(to==='DRAFT'){delete next.authoring.reviewedBy;delete next.authoring.reviewedAt;delete next.authoring.reviewReason;delete next.authoring.legalReference}
     if (to === 'PUBLISHED' && (identity.course.code !== COURSE_CODE || version.version !== COURSE_VERSION)
       && !(management && isLocalPilot() && !['WL-001','WL-002','WL-003'].includes(identity.course.code))

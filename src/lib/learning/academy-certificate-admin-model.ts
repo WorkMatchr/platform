@@ -24,7 +24,7 @@ export function certificateDateBoundary(value: string, followingDay = false) {
 }
 export type CertificateRow = {
   id: string; certificateNumber: string; firstName: string; lastName: string
-  courseTitle: string; issuedAt: string; status: 'ACTIVE' | 'REVOKED'
+  courseTitle: string; templateVersion?: string; issuedAt: string; status: 'ACTIVE' | 'REVOKED'
 }
 export type CertificateList = { rows: CertificateRow[]; total: number; page: number; pageCount: number }
 const certificateStatusLabels = { ACTIVE: 'Geldig', REVOKED: 'Ingetrokken' } satisfies Record<CertificateRow['status'], string>

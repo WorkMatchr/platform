@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const m = vi.hoisted(() => ({
-  enabled: vi.fn(), authorize: vi.fn(), courses: vi.fn(), version: vi.fn(),
+  runtime: vi.fn(), enabled: vi.fn(), authorize: vi.fn(), courses: vi.fn(), version: vi.fn(),
 }))
 vi.mock('server-only', () => ({}))
-vi.mock('./learning-runtime-policy', () => ({ isAcademyAdminReadEnabled: m.enabled }))
+vi.mock('./learning-runtime-policy', () => ({ isAcademyAdminReadEnabled: m.enabled, isLearningRuntimeEnabled: m.runtime }))
 vi.mock('@/lib/platform-admin/platform-admin-authorization', () => ({ requirePlatformOperator: m.authorize }))
 vi.mock('@/lib/prisma', () => ({ getPrisma: () => ({
   learningCourse: { findMany: m.courses }, learningCourseVersion: { findUnique: m.version },
@@ -15,7 +15,7 @@ const id = '12345678-1234-4567-abcd-abcdef012345'
 describe('Academy-beheer per cursusversie', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    m.enabled.mockReturnValue(true)
+    m.enabled.mockReturnValue(true); m.runtime.mockReturnValue(false)
     m.authorize.mockResolvedValue({ membershipRole: 'OWNER' })
   })
   it('sluit beide leesroutes vóór het opvragen van cursistgegevens als LMS uit staat', async () => {
@@ -48,4 +48,19 @@ describe('Academy-beheer per cursusversie', () => {
       }) }),
     }))
   })
+})
+
+it('separates internal release, publication, runtime and real historical enrollment counts', async () => {
+  m.enabled.mockReturnValue(true); m.authorize.mockResolvedValue({ membershipRole: 'OWNER' })
+  const release = { authoring: { state:'APPROVED',hash:'h',internalRelease:{sequence:1,hash:'h'} } }
+  const version = (id:string,status:string,metadata:unknown,count=0) => ({id,version:id,status,sourceMetadata:metadata,_count:{enrollments:count},enrollments:count?[{id:'active'}]:[]})
+  m.courses.mockResolvedValue([{id:'course',title:'Test',code:'WL-001',status:'PUBLISHED',versions:[version('new','DRAFT',release),version('prototype-0.17','PUBLISHED',null),version('historical','RETIRED',null,2)]}])
+  m.runtime.mockReturnValue(false)
+  let rows = (await readAcademyCourseIndex())[0].versions
+  expect(rows.find(v=>v.id==='new')).toMatchObject({currentInternal:true,versionStatus:'Intern vastgesteld',publicationStatus:'Niet gepubliceerd',available:false,offered:false})
+  expect(rows.every(v=>!v.available&&!v.offered)).toBe(true)
+  m.runtime.mockReturnValue(true); rows=(await readAcademyCourseIndex())[0].versions
+  expect(rows.find(v=>v.id==='prototype-0.17')).toMatchObject({publicationStatus:'Gepubliceerd',available:true,offered:true})
+  expect(rows.find(v=>v.id==='historical')).toMatchObject({versionStatus:'Gearchiveerd',participantCount:2,available:true,offered:false})
+  expect(rows.find(v=>v.id==='new')?.available).toBe(false)
 })

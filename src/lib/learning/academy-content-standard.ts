@@ -80,6 +80,7 @@ export function validateAcademyBundle(input: unknown): AcademyCourseBundle {
       if (!block.questionCode) continue
       const question = local.get(block.questionCode)
       if (!question || question.chapterNumber !== chapter.position || question.type !== block.type) throw new Error('ACADEMY_BLOCK_QUESTION_MEMBERSHIP')
+      if (block.data.prompt !== question.questionText) throw new Error('ACADEMY_BLOCK_QUESTION_TEXT_MISMATCH')
       referenced.add(question.code)
     }
     if (referenced.size !== local.size || chapter.chapterCheckCodes.some((code) => !local.has(code))) throw new Error('ACADEMY_CHAPTER_CHECK_MEMBERSHIP')

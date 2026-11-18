@@ -1,4 +1,5 @@
 import 'server-only'
+import { isParticipationDocument } from './participation-document'
 import PDFDocument from 'pdfkit'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -22,10 +23,10 @@ export type LearningCertificatePdfData = {
   issuedAt: Date
 }
 
-export function learningCertificateFilename(firstName: string, lastName: string, courseTitle = 'RIE in de praktijk') {
+export function learningCertificateFilename(firstName: string, lastName: string, courseTitle = 'RIE in de praktijk', templateVersion?: string) {
   const safe = `${firstName}-${lastName}`.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 80)
   const safeCourse = courseTitle.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 80)
-  return `Certificaat-${safeCourse}-${safe || 'deelnemer'}.pdf`
+  return `${isParticipationDocument(templateVersion) ? 'Bewijs-van-deelname' : 'Certificaat'}-${safeCourse}-${safe || 'deelnemer'}.pdf`
 }
 
 function cleanPdfText(value: string) {
@@ -33,19 +34,19 @@ function cleanPdfText(value: string) {
 }
 
 export async function buildLearningCertificatePdf(certificate: LearningCertificatePdfData) {
-  if (certificate.templateVersion === 'ACADEMY-DESIGN-1') {
-    const { designSchema } = await import('./certificate-design-contract')
+  if (certificate.templateVersion === 'ACADEMY-DESIGN-1' || isParticipationDocument(certificate.templateVersion)) {
+    const { designSchema, standardCertificateDesign } = await import('./certificate-design-contract')
     const { certificateDesignChecksum, renderCertificateDesign } = await import('./certificate-design-pdf')
     const snapshot = certificate.designSnapshot as { definition?: unknown; checksum?: string; courseCode?: string } | null
     if (!snapshot || !snapshot.courseCode || !certificate.courseVersion || certificateDesignChecksum(snapshot.definition) !== snapshot.checksum) throw Error('CERTIFICATE_DESIGN_INTEGRITY')
-    return renderCertificateDesign(designSchema.parse(snapshot.definition), {
+    return renderCertificateDesign(designSchema.parse(snapshot.definition ?? standardCertificateDesign), {
       'deelnemer.naam': cleanPdfText(certificate.firstName + ' ' + certificate.lastName),
       'cursus.titel': cleanPdfText(certificate.courseTitle), 'cursus.code': snapshot.courseCode,
       'cursus.versie': certificate.courseVersion,
       datum: new Intl.DateTimeFormat('nl-NL', {dateStyle:'long',timeZone:'Europe/Amsterdam'}).format(certificate.issuedAt),
       'certificaat.nummer': certificate.certificateNumber,
       'certificaat.verificatie_url': new URL('/certificaat/' + encodeURIComponent(certificate.certificateNumber), getPublicAppBaseUrl()).toString(),
-    }, false, certificate.correctionNotice, certificate.issuedAt)
+    }, false, certificate.correctionNotice, certificate.issuedAt, isParticipationDocument(certificate.templateVersion))
   }
   if (certificate.templateVersion !== LEARNING_CERTIFICATE_TEMPLATE_VERSION && certificate.templateVersion !== 'ACADEMY-CERT-1.0' && certificate.templateVersion !== 'ACADEMY-CERT-2.0') throw new Error('UNSUPPORTED_CERTIFICATE_TEMPLATE_VERSION')
 

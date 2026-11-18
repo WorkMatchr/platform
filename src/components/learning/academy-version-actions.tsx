@@ -4,20 +4,18 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { fieldClassName } from '@/components/auth/auth-shell'
 import { removeCourseDraft, reviewCourseInternally } from '@/app/platformbeheer/academy/cursussen/lifecycle-actions'
-import { internalReviewSchema } from '@/lib/learning/academy-internal-review'
+import { internalReviewSchema, qualityChecks } from '@/lib/learning/academy-internal-review'
 
-const disciplines = { content: 'Vakinhoudelijk', legal: 'Juridisch', assessment: 'Toetskundig' } as const
 export function AcademyVersionActions({ id, revision, state, title }: { id: string; revision: number; state: string; title: string }) {
   const router = useRouter()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [reason, setReason] = useState('')
-  const [confirmed, setConfirmed] = useState(false)
-  const [reviews, setReviews] = useState(Object.fromEntries(Object.keys(disciplines).map(key => [key, { reviewer: '', date: '', reference: '', decision: '' }])))
+  const [checks, setChecks] = useState<Record<string, boolean>>({})
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const operation = useRef(false)
   const status = useRef<HTMLParagraphElement>(null)
-  const evidence = { ...reviews, confirmed }
+  const evidence = { model: 'INTERNAL_QUALITY_V1', decision: 'AKKOORD', checks }
   async function act(target: 'DRAFT' | 'REVIEW' | 'APPROVED' | 'REMOVE') {
     if (operation.current) return
     operation.current = true; setBusy(true)
@@ -35,15 +33,10 @@ export function AcademyVersionActions({ id, revision, state, title }: { id: stri
       <label className="block">Onderbouwing van uw besluit<textarea className={fieldClassName} value={reason} maxLength={2000} onChange={e => setReason(e.target.value)} /></label>
       {state === 'DRAFT' && <Button disabled={busy || reason.trim().length < 10} onClick={() => act('REVIEW')}>Ter beoordeling aanbieden</Button>}
       {state === 'REVIEW' && <>
-        <p>Vul uitsluitend werkelijk ontvangen goedkeuringen van bevoegde beoordelaars in, voor deze exacte opgeslagen inhoud en alle openstaande aandachtspunten. U registreert de ontvangen besluiten; technische validatie is geen deskundigenaftekening.</p>
-        {Object.entries(disciplines).map(([key, label]) => <fieldset key={key} className="space-y-2 border border-border p-3">
-          <legend>{label} oordeel</legend>
-          <label className="block">{label}: naam bevoegde beoordelaar<input className={fieldClassName} maxLength={200} value={reviews[key].reviewer} onChange={e => setReviews({ ...reviews, [key]: { ...reviews[key], reviewer: e.target.value } })} /></label>
-          <label className="block">{label}: datum<input type="date" className={fieldClassName} value={reviews[key].date} onChange={e => setReviews({ ...reviews, [key]: { ...reviews[key], date: e.target.value } })} /></label>
-          <label className="block">{label}: dossierverwijzing<input className={fieldClassName} maxLength={500} value={reviews[key].reference} onChange={e => setReviews({ ...reviews, [key]: { ...reviews[key], reference: e.target.value } })} /></label>
-          <label className="block">{label}: besluit<select className={fieldClassName} value={reviews[key].decision} onChange={e => setReviews({ ...reviews, [key]: { ...reviews[key], decision: e.target.value } })}><option value="">Nog open</option><option>AKKOORD</option><option>HERZIEN</option><option>UITSTELLEN</option></select></label>
-        </fieldset>)}
-        <label className="flex gap-3"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />Ik bevestig dat de genoemde bevoegde personen deze opgeslagen inhoud hebben goedgekeurd en dat geen beoordeling open of afgekeurd is.</label>
+        <p>Controleer deze exacte opgeslagen versie. Uw besluit wordt vastgelegd met uw beheerdersidentiteit, tijdstip en inhoudscontrole. Bevestig een punt alleen als de controle is afgerond; herstel openstaande inhoudelijke fouten eerst in het concept.</p>
+        <fieldset className="space-y-2"><legend className="font-semibold">Interne kwaliteitscontrole</legend>
+          {Object.entries(qualityChecks).map(([key, label]) => <label key={key} className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={checks[key] === true} onChange={e => setChecks({ ...checks, [key]: e.target.checked })} />{label}</label>)}
+        </fieldset>
         <div className="flex flex-wrap gap-3"><Button disabled={busy || reason.trim().length < 10 || !internalReviewSchema.safeParse(evidence).success} onClick={() => act('APPROVED')}>Vrijgeven als nieuwe versie</Button><Button variant="outline" disabled={busy || reason.trim().length < 10} onClick={() => act('DRAFT')}>Terug naar concept</Button></div>
       </>}
       <div className="space-y-3 border-t border-border pt-4">

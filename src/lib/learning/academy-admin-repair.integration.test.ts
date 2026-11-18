@@ -1,3 +1,4 @@
+import { qualityChecks } from './academy-internal-review'
 import { randomUUID } from 'node:crypto'
 import { readdir, unlink } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
@@ -142,13 +143,44 @@ describe.skipIf(process.env.ACADEMY_ADMIN_REPAIR_TEST !== '1')('isolated Academy
     await db.$transaction(tx => assertExistingAcademyBundle(tx, changed, first.id), { timeout: 60000 })
     expect(await readAuthoringVersion(source.id)).toEqual(original)
     await expect(saveAuthoringCourse({ ...changed, description: changed.description + ' Oude revisie.' }, first.id, first.revision)).rejects.toThrow('STALE_OR_LOCKED_DRAFT')
-    const structural = structuredClone(changed); structural.examQuestions[0].explanation += ' Andere uitleg.'
-    await expect(saveAuthoringCourse(structural, first.id, updated.revision)).rejects.toThrow('DRAFT_STRUCTURE_REQUIRES_NEW_VERSION')
+    const structural = structuredClone(changed); structural.definition.exam.passingScore -= 1; structural.definition.exam.passingPercentage = structural.definition.exam.passingScore * 2
+    await expect(saveAuthoringCourse(structural, first.id, updated.revision)).rejects.toThrow('Legacy configuration is immutable')
     for (const actor of [member, outsider, '']) { state.actor = actor; await expect(saveAuthoringCourse(changed, first.id, updated.revision)).rejects.toThrow() }
     state.actor = owner
     const races = await Promise.allSettled([' Eerste wijziging.', ' Tweede wijziging.'].map(suffix => saveAuthoringCourse({ ...changed, description: changed.description + suffix }, first.id, updated.revision)))
     expect(races.filter(r => r.status === 'fulfilled')).toHaveLength(1)
     expect(await db.learningCourseVersion.count()).toBe(count)
+    expect(await readAuthoringVersion(source.id)).toEqual(original)
+  }, 180000)
+
+  it('saves question options, keys, feedback and metadata only in an unused owned draft', async () => {
+    state.actor = owner
+    const source = await db.learningCourseVersion.findFirstOrThrow({ where: { course: { code: 'WL-003' }, version: '1.1-r07' } })
+    const original = await readAuthoringVersion(source.id)
+    const bundle = await prepareBundleRevision(source.id, '1.1-questions')
+    const draft = await saveAuthoringCourse(bundle, source.id, 0)
+    const changed = structuredClone(bundle)
+    const single = changed.examQuestions.find(q => q.type === 'SINGLE_CHOICE')!
+    single.options[0].text += ' Synthetische bewerking.'
+    single.options.forEach((o, i) => { o.isCorrect = i === 1 }); single.correctAnswer = [single.options[1].value]
+    const multi = changed.examQuestions.find(q => q.type === 'MULTI_CHOICE')!
+    multi.options.forEach((o, i) => { o.isCorrect = i < 2 }); multi.correctAnswer = multi.options.slice(0, 2).map(o => o.value)
+    multi.options.push({ value: 'EXTRA', text: 'Uitsluitend synthetische extra afleider.', isCorrect: false })
+    const local = changed.chapters[0].questions[0]
+    local.questionText += ' Synthetische verduidelijking.'; local.type = 'MULTI_CHOICE'; local.options.forEach((o, i) => { o.isCorrect = i < 2 }); local.correctAnswer = local.options.slice(0, 2).map(o => o.value)
+    changed.chapters[0].blocks.filter(b => b.questionCode === local.code).forEach(b => { b.type = local.type; b.data = { ...b.data, prompt: local.questionText } })
+    const retention = changed.retentionQuestions[0]; retention.explanation += ' Synthetische toelichting.'; retention.cognitiveLevel = 'T'
+    single.learningObjective += ' Test.'; single.criticalConcept = !single.criticalConcept
+    const result = await saveAuthoringCourse(changed, draft.id, 1)
+    expect(result.revision).toBe(2)
+    expect(authoringMetadata((await readAuthoringVersion(draft.id)).sourceMetadata).authoring.content).toEqual(changed)
+    await db.$transaction(tx => assertExistingAcademyBundle(tx, changed, draft.id), { timeout: 60000 })
+    expect(single.sourceIds).toEqual(bundle.examQuestions.find(q => q.code === single.code)!.sourceIds)
+    expect(changed.sources).toEqual(bundle.sources)
+    expect(await readAuthoringVersion(source.id)).toEqual(original)
+    const enrolled = await db.learningEnrollment.create({ data: { userId: member, courseVersionId: draft.id } })
+    try { const blocked = structuredClone(changed); blocked.examQuestions[0].explanation += ' Niet opslaan.'; await expect(saveAuthoringCourse(blocked, draft.id, 2)).rejects.toThrow('DRAFT_HAS_ENROLLMENTS') }
+    finally { await db.learningEnrollment.delete({ where: { id: enrolled.id } }) }
     expect(await readAuthoringVersion(source.id)).toEqual(original)
   }, 180000)
 
@@ -248,13 +280,12 @@ describe.skipIf(process.env.ACADEMY_ADMIN_REPAIR_TEST !== '1')('isolated Academy
     const original = await readAuthoringVersion(source.id)
     const bundle = await prepareBundleRevision(source.id, '1.3-internal')
     const draft = await saveAuthoringCourse(bundle, source.id, 0)
-    const decision = { reviewer: 'Synthetische deskundige', date: '2026-11-01', reference: 'TEST ONLY — geen menselijke productieaftekening', decision: 'AKKOORD' }
-    const evidence = { content: decision, legal: decision, assessment: decision, confirmed: true }
+    const evidence = { model: 'INTERNAL_QUALITY_V1', decision: 'AKKOORD', checks: Object.fromEntries(Object.keys(qualityChecks).map(key => [key, true])) }
     const move = (id: string, revision: number, to: 'DRAFT'|'REVIEW'|'APPROVED'|'PUBLISHED', proof?: unknown) => transitionAuthoringCourse(id, revision, to, 'Uitsluitend synthetisch besluit voor de regressieproef', undefined, { evidence: proof })
     await expect(move(draft.id, 1, 'APPROVED', evidence)).rejects.toThrow('INVALID_TRANSITION')
     await move(draft.id, 1, 'REVIEW')
     await expect(move(draft.id, 2, 'APPROVED')).rejects.toThrow('INTERNAL_APPROVALS_REQUIRED')
-    await expect(move(draft.id, 2, 'APPROVED', { ...evidence, legal: { ...decision, decision: 'HERZIEN' } })).rejects.toThrow('INTERNAL_APPROVALS_REQUIRED')
+    await expect(move(draft.id, 2, 'APPROVED', { ...evidence, checks: { ...evidence.checks, sources: false } })).rejects.toThrow('INTERNAL_APPROVALS_REQUIRED')
     await expect(move(draft.id, 1, 'APPROVED', evidence)).rejects.toThrow('INVALID_TRANSITION')
     const changed = { ...bundle, description: bundle.description + ' Concurrente bewerking.' }
     const races = await Promise.allSettled([move(draft.id, 2, 'APPROVED', evidence), saveAuthoringCourse(changed, draft.id, 2)])

@@ -2,6 +2,8 @@
 
 Lokale correctie op `10fd1790e4aebf626885b0c641973b0ff452c139`. Geen productiegegevens gewijzigd, geen deployment en geen migratie.
 
+> De nieuwe Product Owner-opdracht vervangt uitsluitend de normale interne vrijgave door één zesdelige kwaliteitscontrole door een bevoegde Academy-beheerder. Zie [definitieve UX en interne kwaliteitscontrole](academy-final-ux.md). De eerdere testresultaten hieronder zijn historisch bewijs van de vorige procedure.
+
 ## Bestaande situatie en bediening
 
 Concept maken, tekst bewerken, opslaan en heropenen bestonden. Een verwijderactie voor ongebruikte werkconcepten ontbrak. De bestaande beoordelingsstatussen DRAFT, REVIEW en APPROVED waren alleen bereikbaar via de commerciële runtimevrijgave. Die wordt niet geopend voor deze beheercorrectie.
@@ -13,7 +15,7 @@ Ga naar **Platformbeheer → Academy → Cursussen → de opgeslagen werkconcept
 - **Concept verwijderen** toont eerst de versie, gevolgen en een afzonderlijke bevestigingsknop. Alleen ongepubliceerde werkconcepten zonder inschrijvingen, pilottoewijzingen, kennisbehouddeelname of opvolgende versies kunnen worden verwijderd. Een oorspronkelijke importversie of intern vastgestelde versie is beschermd.
 - Verwijderen is een logische verwijdering: het concept verdwijnt uit het normale overzicht en wordt onbewerkbaar. Alle inhoud, bronrelaties, importregistraties en auditgegevens blijven aanwezig. Een reeds bekende detail-URL blijft voor bevoegde beheerders alleen-lezen beschikbaar. Er wordt geen fysieke rij verwijderd.
 - Sla wijzigingen eerst op. Geef een onderbouwing en kies **Ter beoordeling aanbieden**. In beoordeling is de opgeslagen inhoud alleen-lezen. **Terug naar concept** maakt correctie mogelijk; daarna is een nieuwe beoordeling nodig.
-- Leg voor **Vrijgeven als nieuwe versie** uitsluitend werkelijk ontvangen vakinhoudelijke, juridische en toetskundige goedkeuringen vast: naam bevoegde beoordelaar, datum, dossierverwijzing en AKKOORD. Bevestig expliciet dat deze exacte inhoud is goedgekeurd en geen beoordeling open of afgekeurd is. Ontbrekende, uitgestelde, afgekeurde of toekomstige beoordelingen worden geweigerd. Een technisch geslaagde test is geen deskundigenaftekening. Het systeem registreert ontvangen menselijke besluiten; het controleert niet zelfstandig de beroepsbevoegdheid van de opgegeven persoon of de inhoud van het externe dossier.
+- Leg voor **Vrijgeven als nieuwe versie** de zes interne kwaliteitscontroles vast: feiten, toepasselijke wettelijke informatie, begrijpelijkheid, juiste antwoorden, samenhang en bronnen. Alle zes bevestigingen en een onderbouwing zijn verplicht. De server registreert de werkelijk aangemelde bevoegde beheerder, het tijdstip en de inhoudshash. Voor deze interne vaststelling zijn geen drie afzonderlijke formele deskundigenakkoorden meer verplicht. Eerdere aftekeningen blijven ongewijzigd bewaard.
 - Het cursusoverzicht markeert één **Huidige intern vastgestelde versie** per cursus. Vorige vastgestelde versies blijven ongewijzigd beschikbaar. Voor verdere wijzigingen wordt een nieuw concept gekopieerd, zonder de goedkeuringen mee te nemen.
 
 ## Integriteit en afbakening
@@ -22,7 +24,7 @@ De bestaande revisie, server-side inhoudshash, relationele bundelcontrole, seri�
 
 Interne vaststelling verandert geen cursus-, toets- of vraagpublicatiestatus. De bestaande databaseversie blijft DRAFT; uitsluitend de bestaande authoring-status wordt APPROVED. De globale cursusidentiteit, historische bronnen, inschrijvingen, resultaten, certificaten en financiële historie worden niet aangepast. De volgorde van interne vaststelling wordt in bestaande metadata vastgelegd onder dezelfde cursuslock.
 
-`LEARNING_RUNTIME_ENABLED=false` blijft leidend. Cursistentoegang, commerciële publicatie, inschrijvingen, betalingen en certificaatuitgifte blijven gesloten. De bestaande zeven juridische en zeven toetskundige Academy-beoordelingen worden niet door deze wijziging afgehandeld. Zolang ze openstaan, mag geen werkelijk akkoord worden geregistreerd.
+`LEARNING_RUNTIME_ENABLED=false` blijft leidend. Cursistentoegang, commerciële publicatie, inschrijvingen, betalingen en certificaatuitgifte blijven gesloten. Eerdere juridische en toetskundige beoordelingsdossiers blijven behouden; er worden geen fictieve deskundigenaftekeningen geregistreerd. De nieuwe interne kwaliteitscontrole vervangt volgens het Product Owner-besluit de algemene verplichting tot drie afzonderlijke akkoorden voor intern vaststellen. Zij geeft geen commerciële publicatietoestemming.
 
 ## Gerichte acceptatie
 

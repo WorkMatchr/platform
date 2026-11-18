@@ -5,7 +5,7 @@ import { removeAcademyDraft } from '@/lib/learning/academy-version-lifecycle'
 
 function failure(error: unknown) {
   const messages: Record<string, string> = {
-    INTERNAL_APPROVALS_REQUIRED: 'Vrijgeven is niet gelukt. Leg eerst de werkelijk ontvangen vakinhoudelijke, juridische en toetskundige goedkeuringen voor deze opgeslagen inhoud vast. Open of afgekeurde beoordelingen blokkeren de vrijgave.',
+    INTERNAL_APPROVALS_REQUIRED: 'Vrijgeven is niet gelukt. Rond eerst alle punten van de interne kwaliteitscontrole voor deze opgeslagen versie af. Herstel openstaande inhoudelijke fouten voordat u akkoord geeft.',
     DRAFT_HAS_LINKS: 'Dit concept heeft cursistkoppelingen, toewijzingen of opvolgende versies en kan niet worden verwijderd. De gegevens zijn behouden.',
     SOURCE_OR_RELEASE_PROTECTED: 'Deze bronversie, vastgestelde versie of verwijderd concept is beschermd. Maak voor wijzigingen een nieuw concept vanuit een beschikbare versie.',
     STALE_OR_LOCKED_DRAFT: 'Het concept is ondertussen gewijzigd. Heropen de versie voordat u opnieuw beslist.',

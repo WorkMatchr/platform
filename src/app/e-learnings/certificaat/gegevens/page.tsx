@@ -7,7 +7,7 @@ import { saveCertificateNameAction } from '../actions'
 import { ensureCertificateForPassedExam } from '@/lib/learning/learning-certificate-service'
 import { redirect } from 'next/navigation'
 
-export const metadata = { title: 'Naam voor uw certificaat | WorkMatchr', robots: { index: false, follow: false } }
+export const metadata = { title: 'Naam voor uw bewijs van deelname | WorkMatchr', robots: { index: false, follow: false } }
 
 export default async function CertificateNamePage({ searchParams }: { searchParams: Promise<{ melding?: string; course?: string; version?: string }> }) {
   const user = await requireLearningUser('/e-learnings/certificaat/gegevens')
@@ -19,8 +19,8 @@ export default async function CertificateNamePage({ searchParams }: { searchPara
   const profile = await getPrisma().learningProfile.findUnique({ where: { userId: user.id }, select: { firstName: true, lastName: true } })
   return <Container className="py-10 sm:py-14">
     <Card className="mx-auto max-w-xl space-y-5">
-      <div><p className="text-sm font-semibold uppercase tracking-wide text-brand-primary">WorkMatchr Learning</p><h1 className="mt-2 text-3xl font-bold text-brand-dark">Naam voor uw certificaat</h1></div>
-      <p className="leading-7 text-text-secondary">Vul de naam in zoals u die op uw certificaat wilt terugzien. Deze naam wordt bij uitgifte vastgelegd.</p>
+      <div><p className="text-sm font-semibold uppercase tracking-wide text-brand-primary">WorkMatchr Learning</p><h1 className="mt-2 text-3xl font-bold text-brand-dark">Naam voor uw bewijs van deelname</h1></div>
+      <p className="leading-7 text-text-secondary">Vul de naam in zoals u die op uw bewijs van deelname wilt terugzien. Deze naam wordt bij uitgifte vastgelegd.</p>
       {query.melding && <p role="alert" className="rounded-card border border-danger/30 bg-danger/5 p-3 text-sm">Vul zowel uw voornaam als achternaam in; beide mogen maximaal 100 tekens bevatten.</p>}
       <form action={saveCertificateNameAction} className="space-y-4">
         <input type="hidden" name="courseCode" value={courseCode} /><input type="hidden" name="courseVersionId" value={query.version ?? ''} />

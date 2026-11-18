@@ -22,7 +22,7 @@ export default function ElearningPage() {
       <div className="mt-6"><ProcessSteps steps={[
         { title: 'Kies een opleiding', description: 'Bekijk het programma en ontdek welke opleiding aansluit bij uw werk.' },
         { title: 'Leer en oefen in uw eigen tempo', description: 'Volg online de hoofdstukken, werk met praktijkvoorbeelden en doe oefeningen.' },
-        { title: 'Rond de opleiding af', description: 'RI&E in de praktijk sluit af met een eindtoets en certificaat van afronding. Voor de overige opleidingen wordt de toets- en certificaatvorm tijdens de ontwikkeling vastgesteld.' },
+        { title: 'Rond de opleiding af', description: 'RI&E in de praktijk sluit af met een eindtoets en bewijs van deelname. Voor de overige opleidingen wordt de toets- en documentvorm tijdens de ontwikkeling vastgesteld.' },
       ]} /></div>
     </Section>
     <Section spacing="compact" className="bg-surface" containerClassName="grid gap-6 md:grid-cols-2" aria-label="Leren als deelnemer of organisatie">
@@ -34,6 +34,6 @@ export default function ElearningPage() {
       <Text className="mt-4 max-w-3xl text-text-secondary">Ontdek onze opleidingen in voorbereiding. RI&E in de praktijk is binnenkort beschikbaar; de overige opleidingen zijn in ontwikkeling. De aangekondigde prijzen betekenen niet dat deelname al mogelijk is.</Text>
       <PublicLearningCatalog />
     </Section>
-    <Section spacing="compact"><KnowledgeCallToAction content={{ title: 'Ontwikkel kennis. Pas het toe in de praktijk.', description: 'Ontdek het programma, de toets en wat het certificaat betekent. Binnenkort beschikbaar.', primary: { label: 'Bekijk de opleiding', href: publicLearning.href }, secondary: { label: 'Bekijk onze diensten', href: '/diensten' } }} /></Section>
+    <Section spacing="compact"><KnowledgeCallToAction content={{ title: 'Ontwikkel kennis. Pas het toe in de praktijk.', description: 'Ontdek het programma, de toets en wat het bewijs van deelname betekent. Binnenkort beschikbaar.', primary: { label: 'Bekijk de opleiding', href: publicLearning.href }, secondary: { label: 'Bekijk onze diensten', href: '/diensten' } }} /></Section>
   </PublicPageLayout>
 }

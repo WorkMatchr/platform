@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AcademyVersionActions } from './academy-version-actions'
 const actions = vi.hoisted(() => ({ remove: vi.fn(), review: vi.fn(), refresh: vi.fn(), push: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: actions.refresh, push: actions.push }) }))
@@ -22,30 +22,21 @@ it('requires explicit confirmation, supports cancel, and submits a double click 
   expect(actions.remove).toHaveBeenCalledWith('synthetic', 2, true)
   expect(actions.push).toHaveBeenCalledWith('/platformbeheer/academy/cursussen')
 })
-it('keeps approval disabled while a discipline is open, rejected, or not explicitly confirmed', async () => {
+it('requires all six quality checks and a reason; records no client supplied reviewer', async () => {
   actions.review.mockResolvedValue({ ok: true })
   render(<AcademyVersionActions {...props} state="REVIEW" />)
   const button = screen.getByRole('button', { name: 'Vrijgeven als nieuwe versie' }) as HTMLButtonElement
   expect(button.disabled).toBe(true)
-  fireEvent.change(screen.getByLabelText('Onderbouwing van uw besluit'), { target: { value: 'Uitsluitend synthetische goedkeuring.' } })
-  for (const discipline of ['Vakinhoudelijk', 'Juridisch', 'Toetskundig']) {
-    const group = within(screen.getByRole('group', { name: `${discipline} oordeel` }))
-    fireEvent.change(group.getByLabelText(`${discipline}: naam bevoegde beoordelaar`), { target: { value: 'Synthetische beoordelaar' } })
-    fireEvent.change(group.getByLabelText(`${discipline}: datum`), { target: { value: '2026-11-01' } })
-    fireEvent.change(group.getByLabelText(`${discipline}: dossierverwijzing`), { target: { value: 'TEST ONLY — aftekening voor synthetische proef' } })
-    fireEvent.change(group.getByLabelText(`${discipline}: besluit`), { target: { value: 'AKKOORD' } })
-  }
+  fireEvent.change(screen.getByLabelText('Onderbouwing van uw besluit'), { target: { value: 'Synthetische controle van alle kwaliteitscriteria.' } })
+  const checks = screen.getAllByRole('checkbox'); expect(checks).toHaveLength(6)
+  for (const check of checks.slice(0, 5)) fireEvent.click(check)
   expect(button.disabled).toBe(true)
-  fireEvent.click(screen.getByRole('checkbox'))
-  expect(button.disabled).toBe(false)
-  const legal = within(screen.getByRole('group', { name: 'Juridisch oordeel' })).getByLabelText('Juridisch: besluit')
-  fireEvent.change(legal, { target: { value: 'HERZIEN' } })
-  expect(button.disabled).toBe(true)
-  fireEvent.change(legal, { target: { value: 'AKKOORD' } })
-  fireEvent.click(button)
+  fireEvent.click(checks[5]); expect(button.disabled).toBe(false)
+  fireEvent.click(checks[1]); expect(button.disabled).toBe(true)
+  fireEvent.click(checks[1]); fireEvent.click(button)
   await waitFor(() => expect(actions.review).toHaveBeenCalledOnce())
   expect(actions.review.mock.calls[0].slice(0, 3)).toEqual(['synthetic', 2, 'APPROVED'])
-  expect(actions.review.mock.calls[0][4]).toMatchObject({ confirmed: true, legal: { decision: 'AKKOORD' } })
+  expect(actions.review.mock.calls[0][4]).toMatchObject({ model: 'INTERNAL_QUALITY_V1', decision: 'AKKOORD', checks: { legalCurrency: true } })
 })
 it('never offers delete, undo or publication for an internally released version', () => {
   render(<AcademyVersionActions {...props} state="APPROVED" />)

@@ -7,7 +7,7 @@ export const platformAdminChapters = [
   { label: 'Gebruikers & organisaties', items: [link('/organisaties', 'Organisaties'), link('/gebruikers', 'Gebruikers')] },
   { label: 'Opdrachten & dienstverlening', items: [link('/opdrachten', 'Opdrachten'), link('/dienstverleners', 'Dienstverleners'), link('/reviewer', 'Reviews'), link('/approver', 'Goedkeuringen'), link('/marketplace/betrouwbaarheid', 'Betrouwbaarheid')] },
   { label: 'Financieel', items: [link('/financien', 'Overzicht & abonnementen'), link('/financien/betalingen', 'Betalingen'), link('/financien/facturen', 'Facturen'), link('/financien/terugbetalingen', 'Terugbetalingen'), link('/marketplace', 'Credits & marketplace'), link('/marketplace/regels', 'Prijzen & bedrijfsregels')] },
-  { label: 'Academy', items: [link('/academy/cursussen', 'Cursussen & resultaten'), link('/academy/certificaten', 'Certificaten'), link('/academy/certificaten/sjablonen', 'Certificaatsjablonen')] },
+  { label: 'Academy', items: [link('/academy/cursussen', 'Cursussen & resultaten'), link('/academy/certificaten', 'Bewijs van deelname'), link('/academy/certificaten/sjablonen', 'Deelnamesjablonen')] },
   { label: 'Kennis & content', items: [link('/kennisbank', 'Kennisbeheer'), link('/kennisbank/bronnen/uploaden', 'Bronnen toevoegen'), link('/kennisbank/beoordelingen', 'Beoordelingen'), link('/kennisbank/meldingen', 'Meldingen')] },
   { label: 'Platform & instellingen', items: [link('/instellingen', 'Instellingen'), link('/trading/toegang', 'Tradingtoegang')] },
   { label: 'Beveiliging & audit', items: [link('/auditor', 'Audit'), link('/platformbeheerders', 'Platformbeheerders')] },

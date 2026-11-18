@@ -633,8 +633,8 @@ export function AcademyCourseEditor({
               />
             </label>
             <p>
-              Certificaat na slagen en afronden van alle hoofdstukken. Het certificaat bevestigt
-              cursusafronding en verleent geen wettelijke beroepsbevoegdheid.
+              Bewijs van deelname na cursusafronding en de kenniscontrole. De eindtoets is
+              een afzonderlijke kenniscontrole. Dit document verleent geen wettelijke beroepsbevoegdheid.
             </p>
             <Button type="submit" loading={busy}>
               Concept opslaan

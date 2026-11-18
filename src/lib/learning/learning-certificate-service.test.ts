@@ -25,7 +25,7 @@ describe('publieke certificaatreadmodel', () => {
     await expect(getPublicLearningCertificate('wm-rie-2026-0123456789abcdef01234567')).resolves.toEqual(revoked)
     expect(mocks.findUnique).toHaveBeenCalledWith({
       where: { certificateNumber: revoked.certificateNumber },
-      select: { certificateNumber: true, firstName: true, lastName: true, courseTitle: true, issuedAt: true, status: true },
+      select: { certificateNumber: true, firstName: true, lastName: true, courseTitle: true, issuedAt: true, status: true, templateVersion: true },
     })
   })
 

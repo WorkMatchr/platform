@@ -64,8 +64,8 @@ const operatorNavigationGroups = [
   },
   { key: 'academy', label: 'Academy', tone: 'insight', items: [
     { href: '/platformbeheer/academy/cursussen', label: 'Cursussen & resultaten' },
-    { href: '/platformbeheer/academy/certificaten', label: 'Certificaten' },
-    { href: '/platformbeheer/academy/certificaten/sjablonen', label: 'Certificaatsjablonen' },
+    { href: '/platformbeheer/academy/certificaten', label: 'Bewijs van deelname' },
+    { href: '/platformbeheer/academy/certificaten/sjablonen', label: 'Deelnamesjablonen' },
   ] },
 ] as const
 

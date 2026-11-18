@@ -1,4 +1,5 @@
 'use client'
+import { learningDocumentLabel } from '@/lib/learning/participation-document'
 
 import Link from 'next/link'
 import { useRef, useState } from 'react'
@@ -36,13 +37,13 @@ export function AcademyCertificateList({ courses, initial, readOnly = false }: {
       <Button type="submit" loading={pending} className="self-end">Zoeken en filteren</Button>
     </form>
     {error && <p role="alert" className="my-4 text-error">{error}</p>}
-    <h2 ref={heading} tabIndex={-1} className="my-5 text-lg font-bold focus-visible:outline-2">Gevonden certificaten</h2>
-    <p role="status" className="mb-4">{pending ? 'Certificaten ophalen…' : data.total + ' certificaten gevonden. Pagina ' + data.page + ' van ' + data.pageCount + '.'}</p>
-    {!data.rows.length && <p>Er zijn geen certificaten die aan deze filters voldoen.</p>}
+    <h2 ref={heading} tabIndex={-1} className="my-5 text-lg font-bold focus-visible:outline-2">Gevonden documenten</h2>
+    <p role="status" className="mb-4">{pending ? 'Documenten ophalen…' : data.total + ' documenten gevonden. Pagina ' + data.page + ' van ' + data.pageCount + '.'}</p>
+    {!data.rows.length && <p>Er zijn geen documenten die aan deze filters voldoen.</p>}
     <div className="grid min-w-0 gap-4 xl:grid-cols-2" aria-busy={pending}>{data.rows.map(row => <article key={row.id} className="min-w-0 rounded-card border border-border bg-surface p-5 [overflow-wrap:anywhere]">
       <h3 className="text-lg font-bold">{readOnly ? <span>{row.firstName} {row.lastName}</span> : <Link prefetch={false} className="underline focus-visible:outline-2" href={'/platformbeheer/academy/certificaten/' + row.id}>{row.firstName} {row.lastName}</Link>}</h3>
-      <dl className="my-4 space-y-2"><div><dt className="font-semibold">Opleiding</dt><dd>{row.courseTitle}</dd></div><div><dt className="font-semibold">Certificaatnummer</dt><dd>{row.certificateNumber}</dd></div><div><dt className="font-semibold">Behaald op</dt><dd>{certificateDateLabel(row.issuedAt)}</dd></div><div><dt className="font-semibold">Status</dt><dd>{certificateStatusLabel(row.status)}</dd></div></dl>
-      {!readOnly && <div className="flex flex-wrap gap-4">{row.status === 'ACTIVE' && <a className="inline-flex min-h-11 items-center underline focus-visible:outline-2" href={'/platformbeheer/academy/certificaten/' + row.id + '/pdf'}>Download certificaat</a>}<Link prefetch={false} className="inline-flex min-h-11 items-center underline focus-visible:outline-2" href={'/certificaat/' + encodeURIComponent(row.certificateNumber)}>Verifieer certificaat</Link></div>}
+      <p>{learningDocumentLabel(row.templateVersion)}</p><dl className="my-4 space-y-2"><div><dt className="font-semibold">Opleiding</dt><dd>{row.courseTitle}</dd></div><div><dt className="font-semibold">Documentreferentie</dt><dd>{row.certificateNumber}</dd></div><div><dt className="font-semibold">Behaald op</dt><dd>{certificateDateLabel(row.issuedAt)}</dd></div><div><dt className="font-semibold">Status</dt><dd>{certificateStatusLabel(row.status)}</dd></div></dl>
+      {!readOnly && <div className="flex flex-wrap gap-4">{row.status === 'ACTIVE' && <a className="inline-flex min-h-11 items-center underline focus-visible:outline-2" href={'/platformbeheer/academy/certificaten/' + row.id + '/pdf'}>{learningDocumentLabel(row.templateVersion)} downloaden</a>}<Link prefetch={false} className="inline-flex min-h-11 items-center underline focus-visible:outline-2" href={'/certificaat/' + encodeURIComponent(row.certificateNumber)}>Document verifiëren</Link></div>}
     </article>)}</div>
     <nav className="my-6 flex flex-wrap gap-3" aria-label="Certificatenpagina's">
       <Button variant="outline" disabled={pending || data.page <= 1} onClick={() => void search({...applied,page:data.page-1})}>Vorige pagina</Button>

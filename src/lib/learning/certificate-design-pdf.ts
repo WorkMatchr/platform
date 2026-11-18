@@ -1,4 +1,5 @@
 import 'server-only'
+import { PARTICIPATION_DISCLAIMER } from './participation-document'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -24,9 +25,9 @@ async function imageBytes(source:string) {
  return await sharp(found.bytes).png().toBuffer()
  } catch { throw new CertificateDesignError('ASSET_UNAVAILABLE') }
 }
-export async function renderCertificateDesign(raw:unknown,values:CertificateValues,preview=true,correctionNotice?:string,issuedAt=new Date('2000-01-01T00:00:00Z')) {
+export async function renderCertificateDesign(raw:unknown,values:CertificateValues,preview=true,correctionNotice?:string,issuedAt=new Date('2000-01-01T00:00:00Z'),participation=false) {
  const design=designSchema.parse(raw)
- const doc=new PDFDocument({size:'A4',layout:'landscape',margin:0,tagged:true,lang:'nl',displayTitle:true,info:{Title:preview?'VOORBEELD — geen geldig certificaat':'WorkMatchr Learning certificaat',Author:'WorkMatchr Learning',CreationDate:issuedAt,ModDate:issuedAt}})
+ const doc=new PDFDocument({size:'A4',layout:'landscape',margin:0,tagged:true,lang:'nl',displayTitle:true,info:{Title:participation ? (preview ? 'VOORBEELD — geen geldig bewijs van deelname' : 'WorkMatchr — Bewijs van deelname') : preview?'VOORBEELD — geen geldig certificaat':'WorkMatchr Learning certificaat',Author:'WorkMatchr Learning',CreationDate:issuedAt,ModDate:issuedAt}})
  const chunks:Buffer[]=[]
  const completed=new Promise<Uint8Array>((resolve,reject)=>{doc.on('data',(c:Buffer)=>chunks.push(c));doc.on('end',()=>resolve(new Uint8Array(Buffer.concat(chunks))));doc.on('error',reject)})
  // Read and validate all assets before writing. Only existing content-addressed private media.
@@ -62,7 +63,7 @@ export async function renderCertificateDesign(raw:unknown,values:CertificateValu
    doc.endMarkedContent();structure.push(doc.struct('Figure',{alt},mark))
   }
  }
- const footer=(preview?'VOORBEELD — GEEN GELDIG CERTIFICAAT. ':'')+(correctionNotice?correctionNotice+' ':'')+'Dit certificaat bevestigt cursusafronding en verleent geen wettelijke beroepskwalificatie, erkenning, accreditatie of bevoegdheid tot formele RI&E-toetsing.'
+ const footer=participation ? (preview ? 'VOORBEELD — GEEN GELDIG BEWIJS. ' : '') + (correctionNotice ? correctionNotice + ' ' : '') + PARTICIPATION_DISCLAIMER : (preview?'VOORBEELD — GEEN GELDIG CERTIFICAAT. ':'')+(correctionNotice?correctionNotice+' ':'')+'Dit certificaat bevestigt cursusafronding en verleent geen wettelijke beroepskwalificatie, erkenning, accreditatie of bevoegdheid tot formele RI&E-toetsing.'
  const mark=doc.markStructureContent('P')
  doc.font('Helvetica').fontSize(8).fillColor('#213340').text(footer,48,535,{width:746})
  doc.endMarkedContent();structure.push(doc.struct('P',{},mark))

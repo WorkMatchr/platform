@@ -13,6 +13,8 @@ export function bundleVersionPresentation(metadata: unknown, status: string, fal
     editable: !removed && status === 'DRAFT' && state === 'DRAFT' && meta?.authoring?.mutableDraft === true,
     managedDraft: !removed && status === 'DRAFT' && meta?.authoring?.mutableDraft === true,
     removed, releaseSequence,
+    versionStatus: removed || status === 'RETIRED' ? 'Gearchiveerd' : releaseSequence || state === 'APPROVED' || state === 'PUBLISHED' ? 'Intern vastgesteld' : state === 'REVIEW' ? 'Ter interne beoordeling' : status === 'DRAFT' ? 'Concept' : 'Historische versie',
+    publicationStatus: status === 'PUBLISHED' ? 'Gepubliceerd' : 'Niet gepubliceerd',
     label: removed ? 'Verwijderd concept' : status === 'PUBLISHED' ? 'Gepubliceerd' : status === 'RETIRED' ? 'Gearchiveerd' : releaseSequence ? 'Intern vastgesteld' : state === 'REVIEW' ? 'In beoordeling' : state === 'APPROVED' ? 'Goedgekeurd' : state === 'DRAFT' ? 'Concept — in bewerking' : !meta?.authoring ? 'Bestaande versie' : 'Status niet beschikbaar',
   }
 }

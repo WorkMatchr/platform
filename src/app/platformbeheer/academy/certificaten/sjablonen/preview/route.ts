@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     return failure('INVALID_DESIGN', known?.message ?? 'Het ontwerp bevat ontbrekende of ongeldige velden. Controleer de ontwerpinstellingen.', 422)
   }
   let bytes: Uint8Array
-  try { bytes = await renderCertificateDesign(parsed.data, demoCertificateValues, true) }
+  try { bytes = await renderCertificateDesign(parsed.data, demoCertificateValues, true, undefined, undefined, parsed.data.elements.some(e => e.kind === 'text' && e.text.trim().toLocaleUpperCase('nl') === 'BEWIJS VAN DEELNAME')) }
   catch (error) {
     if (error instanceof CertificateDesignError) return failure(error.code, error.message, 422)
     return unavailable('PDF_GENERATION_FAILED', 'Het PDF-voorbeeld kon niet worden gemaakt. Uw ontwerp blijft behouden. Probeer het later opnieuw of neem contact op met de beheerder.')

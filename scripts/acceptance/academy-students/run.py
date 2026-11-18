@@ -7,7 +7,9 @@ parser.add_argument('--assigned-pilot', action='store_true', help='Test de drie 
 parser.add_argument('--paid-pilot', action='store_true', help='Persoonlijke 99%%-codes met uitsluitend lokale providerimitaties.')
 parser.add_argument('--management',action='store_true',help='Nieuwe cursus zonder vooraf ingevoerde cursusgegevens via de editor en de studentroute.')
 parser.add_argument('--admin-repair',action='store_true',help='Gesloten Academy: drie conceptbundels en certificaatsjablonen.')
+parser.add_argument('--final-ux',action='store_true',help='Vraagbewerking, interne kwaliteitscontrole en bewijs van deelname op gesloten Academy.')
 args=parser.parse_args()
+if args.final_ux: args.admin_repair=True
 if args.paid_pilot: args.assigned_pilot=True
 if sum(map(bool,[args.course,args.database_only,args.administration_only,args.management,args.admin_repair])) > 1:
  parser.error('Selecteer één deelproef.')
@@ -61,6 +63,7 @@ try:
   run('admin-repair',vit+['--testTimeout','30000','src/lib/learning/academy-admin-repair.integration.test.ts'],p)
  if not args.management and not args.admin_repair:run('integration',vit+['--testTimeout','30000','src/lib/learning/academy-release03.integration.test.ts'],p)
 
+ if args.final_ux: run('final-ux-browser',['node','scripts/acceptance/academy-students/final-ux.mjs'],p)
  env.update(NODE_ENV='production',BETTER_AUTH_URL='http://127.0.0.1',NEXT_PUBLIC_APP_URL='http://127.0.0.1')
  if not args.database_only and not args.admin_repair:
   mode=['--management'] if args.management else ['--administration-only'] if args.administration_only else ['--course',args.course] if args.course else []

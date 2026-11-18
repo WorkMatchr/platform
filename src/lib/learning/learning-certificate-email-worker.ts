@@ -1,4 +1,5 @@
 import 'server-only'
+import { isParticipationDocument, PARTICIPATION_DISCLAIMER } from './participation-document'
 import { isLearningRuntimeEnabled } from './learning-runtime-policy'
 import { createHash, randomUUID } from 'node:crypto'
 import { getPrisma } from '@/lib/prisma'
@@ -81,12 +82,13 @@ export async function deliverLearningCertificateEmails(input: { limit?: number; 
     })
     if (!isCertificateAttachmentWithinLimit(pdfBytes.byteLength)) { await finish('FAILED', 'CERTIFICATE_ATTACHMENT_TOO_LARGE'); continue }
     const message = createLearningCertificateEmail({
+      participation: isParticipationDocument(certificate.templateVersion),
       to: certificate.user.email,
       firstName: certificate.firstName,
       courseTitle: certificate.courseTitle,
       certificateNumber: certificate.certificateNumber,
       downloadUrl: new URL('/e-learnings/mijn', getPublicAppBaseUrl()).toString(),
-      filename: learningCertificateFilename(certificate.firstName, certificate.lastName, certificate.templateVersion === 'WL-001-CERT-1.0' ? undefined : certificate.courseTitle),
+      filename: learningCertificateFilename(certificate.firstName, certificate.lastName, certificate.templateVersion === 'WL-001-CERT-1.0' ? undefined : certificate.courseTitle, certificate.templateVersion),
       pdfBytes,
       idempotencyKey: job.idempotencyKey,
     })
@@ -110,6 +112,7 @@ export async function deliverLearningCertificateEmails(input: { limit?: number; 
 }
 
 export function createLearningCertificateEmail(input: {
+  participation?: boolean
   to: string
   firstName: string
   courseTitle: string
@@ -123,6 +126,13 @@ export function createLearningCertificateEmail(input: {
   const safeCourseTitle = escapeHtml(input.courseTitle)
   const safeUrl = escapeHtml(input.downloadUrl)
   const attachment = Buffer.from(input.pdfBytes)
+  if (input.participation) return {
+    kind: 'LEARNING_CERTIFICATE', to: input.to,
+    subject: `Je bewijs van deelname — ${input.courseTitle}`,
+    text: `Beste ${input.firstName},\n\nJe hebt de opleiding ‘${input.courseTitle}’ afgerond. Bijgevoegd is je bewijs van deelname. Een behaalde eindtoets is een afzonderlijke kenniscontrole.\n\nDocumentreferentie: ${input.certificateNumber}\n${PARTICIPATION_DISCLAIMER}\n\n${input.downloadUrl}`,
+    html: `<p>Beste ${safeName},</p><p>Je hebt de opleiding ‘${safeCourseTitle}’ afgerond. Bijgevoegd is je bewijs van deelname.</p><p>${escapeHtml(PARTICIPATION_DISCLAIMER)}</p><p>Documentreferentie: ${escapeHtml(input.certificateNumber)}</p><p><a href="${safeUrl}">Mijn opleidingen</a></p>`,
+    attachments: [{ filename: input.filename, content: attachment, contentType: 'application/pdf' }], idempotencyKey: input.idempotencyKey,
+  }
   return {
     kind: 'LEARNING_CERTIFICATE',
     to: input.to,

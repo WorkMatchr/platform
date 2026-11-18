@@ -1,3 +1,4 @@
+import { learningDocumentLabel } from '@/lib/learning/participation-document'
 import { startLearningCourseAction } from '@/app/e-learnings/actions'
 import { academyAccessExpired } from '@/lib/learning/academy-access-policy'
 import { pilotAreaAvailable } from '@/lib/learning/learning-exam-runtime-version'
@@ -42,7 +43,7 @@ export default async function MyLearningPage() {
         if (enrollment.accessRevokedAt || academyAccessExpired(enrollment)) return <Card key={enrollment.id} className="space-y-4">
           <h2 className="text-xl font-bold">{course.title}</h2>
           <p>Uw toegang tot de lesstof is verlopen. Uw eerdere resultaten blijven bewaard.</p>
-          {certificate && <div className="space-y-2"><p>Certificaat van afronding · {certificate.certificateNumber}</p><a className="inline-flex min-h-11 items-center underline" href={`/api/learning/certificates/${certificate.id}/pdf`}>Certificaat downloaden</a></div>}
+          {certificate && <div className="space-y-2"><p>{learningDocumentLabel(certificate.templateVersion)} · {certificate.certificateNumber}</p><a className="inline-flex min-h-11 items-center underline" href={`/api/learning/certificates/${certificate.id}/pdf`}>{learningDocumentLabel(certificate.templateVersion)} downloaden</a></div>}
           {retentionOverview?.eligible && <Link className="inline-flex min-h-11 items-center underline" href={`/e-learnings/${course.slug}/kennisbehoud`}>Kennisbehoud en jaarcheck bekijken</Link>}
         </Card>
         const chapters = enrollment.courseVersion.chapters
@@ -63,17 +64,17 @@ export default async function MyLearningPage() {
             {examOverview?.enrollment?.id === enrollment.id && <section className="mt-4 rounded-card border border-brand-primary/20 bg-brand-primary/5 p-4" aria-label="Eindtoetsstatus">
               <p className="font-semibold text-brand-dark">Eindtoets — {course.title}</p>
               {!examOverview.eligible && <p className="mt-1 text-sm text-text-secondary">Beschikbaar na afronding van alle hoofdstukken ({examOverview.completedChapters}/{examOverview.chapterCount} afgerond).</p>}
-              {examOverview.eligible && !examOverview.attempts.some((attempt) => attempt.passed) && <p className="mt-1 text-sm text-text-secondary">Een certificaat van afronding is beschikbaar na het behalen van de eindtoets.</p>}
+              {examOverview.eligible && !examOverview.attempts.some((attempt) => attempt.passed) && <p className="mt-1 text-sm text-text-secondary">Na cursusafronding en de kenniscontrole is een bewijs van deelname beschikbaar. De eindtoets is geen bewijs van beroepsbekwaamheid.</p>}
               {examOverview.eligible && examOverview.attempts.some((attempt) => attempt.passed) && <p className="mt-1 text-sm text-text-secondary">Behaald — beste geslaagde score {Math.max(...examOverview.attempts.filter((attempt) => attempt.passed).map((attempt) => attempt.percentage ?? 0))}%.</p>}
               {certificate && <div className="mt-3 space-y-3 rounded-card border border-border p-4">
                 <div>
-                  <p className="font-semibold text-brand-dark">Certificaat van afronding</p>
+                  <p className="font-semibold text-brand-dark">{learningDocumentLabel(certificate.templateVersion)}</p>
                   <p className="text-sm text-text-secondary">{certificate.courseTitle} · behaald op {new Intl.DateTimeFormat('nl-NL', { dateStyle: 'long', timeZone: 'Europe/Amsterdam' }).format(certificate.issuedAt)}</p>
-                  <p className="mt-1 text-sm text-text-secondary">Certificaatnummer <span className="font-mono">{certificate.certificateNumber}</span></p>
+                  <p className="mt-1 text-sm text-text-secondary">Documentreferentie <span className="font-mono">{certificate.certificateNumber}</span></p>
                 </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-2">
-                  <a className="inline-flex min-h-11 items-center rounded-control bg-brand-primary px-4 font-semibold text-text-on-dark" href={`/api/learning/certificates/${certificate.id}/pdf`}>Certificaat downloaden</a>
-                  <Link className="inline-flex min-h-11 items-center font-semibold text-brand-primary hover:underline" href={`/certificaat/${encodeURIComponent(certificate.certificateNumber)}`}>Certificaat verifiëren</Link>
+                  <a className="inline-flex min-h-11 items-center rounded-control bg-brand-primary px-4 font-semibold text-text-on-dark" href={`/api/learning/certificates/${certificate.id}/pdf`}>{learningDocumentLabel(certificate.templateVersion)} downloaden</a>
+                  <Link className="inline-flex min-h-11 items-center font-semibold text-brand-primary hover:underline" href={`/certificaat/${encodeURIComponent(certificate.certificateNumber)}`}>{learningDocumentLabel(certificate.templateVersion)} verifiëren</Link>
                 </div>
               </div>}
               {retentionOverview?.eligible && <div className="mt-4 rounded-card border border-border p-4">
