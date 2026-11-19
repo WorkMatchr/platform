@@ -3,6 +3,7 @@
 - [Platformbeheer V2 — geïntegreerde correctierelease](platformbeheer-v2-release.md)
 
 - [Terminologie en platformbeheernavigatie](admin-terminology-navigation.md)
+- [Financieel onderhoud — plannerblokkade en lokaal gecorrigeerde status](financial-maintenance-20261119.md)
 
 - [Geïntegreerde Academy-beheercorrectie en productieprocedure](academy-admin-integration.md)
 

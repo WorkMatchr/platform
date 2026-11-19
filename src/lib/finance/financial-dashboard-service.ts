@@ -101,7 +101,8 @@ export async function getPlatformFinancialDashboard(actorUserId: string) {
   }
 }
 
-const MAINTENANCE_LATE_MS = 3 * 60 * 60 * 1000
+// Daily Vercel cron (03:00 UTC), with the existing three-hour grace period.
+const MAINTENANCE_LATE_MS = (24 + 3) * 60 * 60 * 1000
 const REFUND_AGING_MS = 2 * 60 * 60 * 1000
 const JORTT_AGING_MS = 2 * 60 * 60 * 1000
 

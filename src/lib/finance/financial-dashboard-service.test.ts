@@ -69,7 +69,7 @@ describe('financiële maintenance-observability', () => {
   it('aggregeert achterstallige categorieën en signaleert een te oude succesvolle run', async () => {
     prisma.financialMaintenanceRun.findFirst
       .mockResolvedValueOnce({ status: 'PARTIAL_FAILURE', startedAt: new Date('2026-09-03T09:00:00Z'), finishedAt: new Date('2026-09-03T09:01:00Z'), errorCodes: ['SAFE_ERROR'] })
-      .mockResolvedValueOnce({ status: 'SUCCEEDED', startedAt: new Date('2026-09-03T06:00:00Z'), finishedAt: new Date('2026-09-03T06:01:00Z'), errorCodes: [] })
+      .mockResolvedValueOnce({ status: 'SUCCEEDED', startedAt: new Date('2026-09-02T03:00:00Z'), finishedAt: new Date('2026-09-02T03:01:00Z'), errorCodes: [] })
       .mockResolvedValueOnce({ status: 'PARTIAL_FAILURE', startedAt: new Date('2026-09-03T09:00:00Z'), finishedAt: new Date('2026-09-03T09:01:00Z'), errorCodes: ['SAFE_ERROR'] })
     prisma.financialRefund.count = vi.fn().mockResolvedValueOnce(3).mockResolvedValueOnce(2)
     prisma.professionalSubscription.count = vi.fn().mockResolvedValueOnce(3).mockResolvedValueOnce(1).mockResolvedValueOnce(2)
@@ -91,5 +91,29 @@ describe('financiële maintenance-observability', () => {
     })
     expect(getPlatformAdministratorContext).toHaveBeenCalledWith('10000000-0000-4000-8000-000000000001')
     expect(prisma.financialJorttSync.count).toHaveBeenCalledWith({ where: { status: 'FAILED', AND: [operationalJorttFilter] } })
+  })
+})
+
+describe('dagelijkse onderhoudscadans', () => {
+  it.each([
+    ['dezelfde middag', '2026-11-15T15:00:00Z', false],
+    ['volgende run binnen de marge', '2026-11-16T05:59:59Z', false],
+    ['exact op de alarmgrens', '2026-11-16T06:00:00Z', false],
+    ['gemiste dagelijkse run', '2026-11-16T06:00:00.001Z', true],
+    ['vier gemiste runs', '2026-11-19T15:00:00Z', true],
+  ])('%s', async (_description, timestamp, expected) => {
+    prisma.financialMaintenanceRun.findFirst.mockReset()
+      .mockResolvedValueOnce({ status: 'SUCCEEDED' })
+      .mockResolvedValueOnce({ status: 'SUCCEEDED', finishedAt: new Date('2026-11-15T03:00:00Z') })
+      .mockResolvedValueOnce(null)
+    const { getPlatformFinancialMaintenanceOverview } = await import('./financial-dashboard-service')
+    const result = await getPlatformFinancialMaintenanceOverview('10000000-0000-4000-8000-000000000001', new Date(timestamp))
+    expect(result.maintenanceLate).toBe(expected)
+  })
+
+  it('blijft waarschuwen zonder afgeronde succesvolle run', async () => {
+    prisma.financialMaintenanceRun.findFirst.mockReset().mockResolvedValue(null)
+    const { getPlatformFinancialMaintenanceOverview } = await import('./financial-dashboard-service')
+    expect((await getPlatformFinancialMaintenanceOverview('10000000-0000-4000-8000-000000000001', new Date('2026-11-19T15:00:00Z'))).maintenanceLate).toBe(true)
   })
 })
