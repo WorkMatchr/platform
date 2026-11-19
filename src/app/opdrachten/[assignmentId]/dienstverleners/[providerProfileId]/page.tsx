@@ -5,7 +5,7 @@ import { ProviderDecisionProfile } from '@/components/providers/provider-decisio
 import { requireUser } from '@/lib/authorization'
 import { getAssignmentProviderDecisionProfile } from '@/lib/providers/provider-decision-profile-service'
 
-export const metadata: Metadata = { title: 'Dienstverlenersprofiel | WorkMatchr' }
+export const metadata: Metadata = { title: 'Professioneel profiel | WorkMatchr' }
 
 export default async function AssignmentProviderProfilePage({ params }: { params: Promise<{ assignmentId: string; providerProfileId: string }> }) {
   const { assignmentId, providerProfileId } = await params

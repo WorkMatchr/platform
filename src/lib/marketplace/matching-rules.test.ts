@@ -10,7 +10,7 @@ const assignment = {
 }
 
 describe('matchingregels', () => {
-  it('sluit een aanbieder vóór scoring uit als de dienst ontbreekt', () => {
+  it('sluit een professional vóór scoring uit als de dienst ontbreekt', () => {
     const result = evaluateMatchingCandidate(assignment, {
       providerProfileId: '22222222-2222-4222-8222-222222222222',
       capabilities: [],

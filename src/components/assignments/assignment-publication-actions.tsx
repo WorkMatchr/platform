@@ -68,7 +68,7 @@ export function AssignmentPublishForm({
           </span>
         </label>
         <p id="publish-confirm-help" className="mt-2 text-sm text-text-secondary">
-          De opdracht wordt nog niet aan aanbieders getoond, matching start nog
+          De opdracht wordt nog niet aan professionals getoond, matching start nog
           niet en er worden geen credits afgeschreven of betalingen gestart.
         </p>
         <FieldError id="publish-confirm-error" message={confirmError} />

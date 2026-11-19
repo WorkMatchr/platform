@@ -9,7 +9,7 @@ import QuotePage from './[quoteId]/page'
 const version = { version: 2, priceCents: BigInt(25000), priceExplanation: 'Vaste synthetische prijs inclusief voorbereiding.', approach: 'Synthetische aanpak met advies.', planning: 'Binnen drie weken.', terms: 'Synthetische voorwaarden zonder echte overeenkomst.', validUntil: new Date('2099-12-01T00:00:00Z') }
 const participation = { id: 'participation', status: 'ACTIVE', invitation: { deadlineAt: new Date('2099-12-01') }, assignment: { title: 'Synthetisch', status: 'IN_SELECTION' }, messageChannel: null }
 beforeEach(() => {
-  state.client.mockResolvedValue({ membership: { role: 'OWNER' }, assignment: { id: 'assignment', title: 'Synthetisch', status: 'IN_SELECTION', awardDecision: null, marketplaceQuotes: [{ id: 'quote', status: 'SUBMITTED', providerOrganization: { name: 'Synthetische aanbieder' }, providerProfileId: 'profile', submittedVersion: version, participation }] } })
+  state.client.mockResolvedValue({ membership: { role: 'OWNER' }, assignment: { id: 'assignment', title: 'Synthetisch', status: 'IN_SELECTION', awardDecision: null, marketplaceQuotes: [{ id: 'quote', status: 'SUBMITTED', providerOrganization: { name: 'Synthetische professional' }, providerProfileId: 'profile', submittedVersion: version, participation }] } })
   state.provider.mockResolvedValue({ membership: { role: 'OWNER' }, quote: { id: 'quote', version: 2, status: 'DRAFT', currentVersion: version, participation } })
 })
 it('shows identical saved price explanation and terms to both authorized parties', async () => {

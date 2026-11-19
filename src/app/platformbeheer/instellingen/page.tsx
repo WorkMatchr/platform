@@ -21,7 +21,7 @@ export default async function PlatformSettingsPage() {
         </div>
       </AdminSection>
       <div className="grid gap-6 xl:grid-cols-2">
-        <AdminSection title="Taxonomieën voor dienstverleners"><AdminTable headers={['Status', 'Aantal']}>{data.taxonomies.map((item) => <tr key={item.status}><td className="px-4 py-3">{providerTaxonomyVersionStatusLabels[item.status]}</td><td className="px-4 py-3">{item._count}</td></tr>)}</AdminTable></AdminSection>
+        <AdminSection title="Taxonomieën voor professionals"><AdminTable headers={['Status', 'Aantal']}>{data.taxonomies.map((item) => <tr key={item.status}><td className="px-4 py-3">{providerTaxonomyVersionStatusLabels[item.status]}</td><td className="px-4 py-3">{item._count}</td></tr>)}</AdminTable></AdminSection>
         <AdminSection title="Vraagsetversies"><AdminTable headers={['Status', 'Aantal']}>{data.questionnaireVersions.map((item) => <tr key={item.status}><td className="px-4 py-3">{questionnaireVersionStatusLabels[item.status]}</td><td className="px-4 py-3">{item._count}</td></tr>)}</AdminTable></AdminSection>
       </div>
       <AdminSection title="Wachtrij voor meldingen"><AdminTable headers={['Status', 'Aantal']}>{data.outbox.map((item) => <tr key={item.status}><td className="px-4 py-3">{notificationOutboxStatusLabels[item.status]}</td><td className="px-4 py-3">{item._count}</td></tr>)}</AdminTable></AdminSection>

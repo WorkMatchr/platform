@@ -17,7 +17,7 @@ export default async function AssignmentOverviewPage() {
     return (
       <Section spacing="compact" containerSize="narrow">
         <Heading as="h1" size="h2">Opdrachten zijn voor opdrachtgevers</Heading>
-        <p className="mt-3 text-text-secondary">De actieve organisatie is ingericht als dienstverlener en kan hier geen opdracht starten.</p>
+        <p className="mt-3 text-text-secondary">De actieve organisatie is ingericht als professional en kan hier geen opdracht starten.</p>
         <LinkButton href="/organisatie" className="mt-6">Organisatie kiezen</LinkButton>
       </Section>
     )

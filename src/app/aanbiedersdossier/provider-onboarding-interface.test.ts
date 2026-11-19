@@ -83,7 +83,7 @@ describe('provider-onboardinginterface', () => {
     expect(readFileSync(join(root, 'src/components/providers/provider-open-actions.tsx'), 'utf8')).toContain('grid items-start gap-6')
   })
 
-  it('gebruikt uitsluitend de zichtbare term Dienstverlenersprofiel', () => {
+  it('gebruikt uitsluitend de zichtbare term Professioneel profiel', () => {
     const sources = [
       readFileSync(join(root, 'src', 'components', 'layout', 'header-model.ts'), 'utf8'),
       readFileSync(join(root, 'src', 'components', 'providers', 'provider-breadcrumbs.tsx'), 'utf8'),
@@ -93,8 +93,8 @@ describe('provider-onboardinginterface', () => {
       readFileSync(join(root, 'src', 'app', 'aanbiedersdossier', 'loading.tsx'), 'utf8'),
       readFileSync(join(root, 'src', 'app', 'aanbiedersdossier', 'error.tsx'), 'utf8'),
     ].join('\n')
-    expect(sources).toContain('Dienstverlenersprofiel')
-    expect(sources).toContain('Uw dienstverlenersprofiel')
+    expect(sources).toContain('Professioneel profiel')
+    expect(sources).toContain('Uw professionele profiel')
     expect(sources).not.toMatch(/Aanbiedersdossier|Providerdossier|Mijn providerdossier|Mijn aanbiedersdossier/)
   })
 
@@ -114,7 +114,7 @@ describe('provider-onboardinginterface', () => {
     }
   })
 
-  it('start op het dienstverlenersprofiel geen drie interactieve readtransacties parallel', () => {
+  it('start op het professionele profiel geen drie interactieve readtransacties parallel', () => {
     const page = readFileSync(route('profiel'), 'utf8')
     const editor = readFileSync(join(root, 'src', 'lib', 'providers', 'provider-decision-profile-service.ts'), 'utf8')
     const options = readFileSync(join(root, 'src', 'lib', 'providers', 'provider-onboarding-query-service.ts'), 'utf8')
@@ -138,7 +138,7 @@ describe('provider-onboardinginterface', () => {
 
     expect(profile).toContain('Introductie, omschrijving en werkwijze')
     expect(organization).not.toContain('<ProviderProfileForm')
-    expect(organization).toContain('Dienstverlenersprofiel openen')
+    expect(organization).toContain('Professioneel profiel openen')
     expect(header).not.toMatch(/OWNER|ADMIN|MEMBER/)
     expect(profile).toContain('eigenaar of beheerder')
   })

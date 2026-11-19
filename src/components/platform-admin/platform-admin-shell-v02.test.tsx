@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/components/auth/logout-button', () => ({ LogoutButton: () => <button>Uitloggen</button> }))
 vi.mock('@/app/platformbeheer/test-account-actions', () => ({ startTestImpersonationAction: vi.fn() }))
-vi.mock('next/navigation', () => ({ usePathname: () => '/platformbeheer/financien/facturen' }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/platformbeheer/financien/facturen', useSearchParams: () => new URLSearchParams() }))
 import { PlatformAdminShellV02 } from './platform-admin-shell-v02'
 
 describe('compact admin shell', () => {
@@ -11,7 +11,7 @@ describe('compact admin shell', () => {
     expect(html).toContain('Beheerhoofdstukken')
     expect(html).toContain('aria-current="location"')
     expect(html).toContain('aria-current="page"')
-    expect(html).toContain('Binnen Financieel')
+    expect(html).toContain('Binnen Financiën')
     expect(html).toContain('Testfactuur')
     expect(html).not.toContain('Vergelijk met v0.1')
     expect(html).not.toContain('v0.2')

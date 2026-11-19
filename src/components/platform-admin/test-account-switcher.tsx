@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button'
 
 const organizationTypeLabels = {
   CLIENT: 'Opdrachtgever',
-  PROVIDER: 'Dienstverlener',
-  BOTH: 'Opdrachtgever en dienstverlener',
+  PROVIDER: 'Professional',
+  BOTH: 'Opdrachtgever en professional',
   PLATFORM_OPERATOR: 'Platformorganisatie',
 } as const
 

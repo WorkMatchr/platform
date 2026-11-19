@@ -22,7 +22,7 @@ describe('publieke doelgroeppagina’s', () => {
   it('beschrijft het professionalprofiel en verwijst naar de bestaande registratie', () => {
     const html = renderToStaticMarkup(<ProfessionalsPage />)
     expect(html.match(/<h1(?:\s|>)/g)).toHaveLength(1)
-    expect(html).toContain('dienstverlenersprofiel')
+    expect(html).toContain('professionele profiel')
     expect(html).toContain('gecontroleerde deskundigheid')
     expect(html).toContain('Aanmelden geeft geen garantie op opdrachten.')
     expect(html).toMatch(/href="\/registreren\?accountType=PROFESSIONAL"[^>]*>Meld je aan als professional<\/a>/)

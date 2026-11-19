@@ -39,7 +39,7 @@ export default async function PlatformProviderDetailPage({
       {query.fout ? <p className="rounded-control border border-danger-border bg-danger-subtle px-4 py-3 text-sm">De beheeractie is niet uitgevoerd. Er zijn geen wijzigingen doorgevoerd. Controleer de gegevens en uw bevoegdheid en probeer het opnieuw.</p> : null}
       <AdminSection title="Communicatie en vastlegging">
         <div className="grid gap-3 xl:grid-cols-2">
-          <PlatformAdminEmailForm targetType="PROVIDER" targetId={provider.id} returnTo={returnTo} label="Dienstverlener mailen" />
+          <PlatformAdminEmailForm targetType="PROVIDER" targetId={provider.id} returnTo={returnTo} label="Professional mailen" />
           <PlatformAdminNoteForm targetType="PROVIDER" targetId={provider.id} returnTo={returnTo} category="Dienstverleners" />
         </div>
       </AdminSection>

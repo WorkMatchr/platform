@@ -1,15 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { platformAdminNavigation } from '@/lib/platform-admin/platform-admin-navigation'
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
 
 describe('platformbeheeracties en communicatie', () => {
   it('biedt een centraal actiecentrum met alle afgesproken statussen en een deeplink', () => {
     const page = read('src/app/platformbeheer/actiecentrum/page.tsx')
-    const navigation = read('src/lib/platform-admin/platform-admin-navigation.ts')
+    const navigation = platformAdminNavigation
 
-    expect(navigation).toContain("label: 'Actiecentrum'")
+    expect(navigation).toContainEqual({ href: '/platformbeheer/actiecentrum', label: 'Actiecentrum' })
     expect(page).toContain('Open beheeracties')
     expect(page).toContain('Verantwoordelijke:')
     expect(page).toContain('action.href')
@@ -40,7 +41,7 @@ describe('platformbeheeracties en communicatie', () => {
     expect(organization).toContain('Organisatie mailen')
     expect(organizationUsers).toContain('Eigenaar aanwijzen')
     expect(assignment).toContain('Opdrachtgever mailen')
-    expect(assignment).toContain('Dienstverlener mailen')
+    expect(assignment).toContain('Professional mailen')
     expect(assignment).toContain('Signaal markeren als onderzocht')
     expect(workload).toContain('mailen')
     expect(workload).toContain('Open dossier')

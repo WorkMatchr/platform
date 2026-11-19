@@ -169,7 +169,7 @@ export const publicHomepageContent = {
     { title: 'Vraaggestuurd', description: 'Uw eigen vraag en keuze vormen het uitgangspunt van uw opdracht.' },
     {
       title: 'Onafhankelijk',
-      description: 'De vraag van de organisatie staat centraal, niet één specifieke aanbieder.',
+      description: 'De vraag van de organisatie staat centraal, niet één specifieke professional.',
     },
     {
       title: 'Onderbouwd',

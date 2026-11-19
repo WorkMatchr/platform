@@ -69,7 +69,7 @@ export default async function ProviderReviewDetailPage({
     opgeslagen: 'De verificatie is opgeslagen.',
     VALIDATION_ERROR: 'Controleer de onderbouwing, de geldigheid van het bewijs en de einddatum van de verificatie.',
     ACCESS_DENIED: 'Alleen de toegewezen beoordelaar kan de open beoordeling bijwerken.',
-    besluit: 'Het kwalificatiebesluit is vastgelegd.', selecteerbaar: 'De dienstverlener is nu selecteerbaar.',
+    besluit: 'Het kwalificatiebesluit is vastgelegd.', selecteerbaar: 'De professional is nu selecteerbaar.',
     'niet-selecteerbaar': 'Nog niet selecteerbaar. Controleer de kwalificaties van het platform en van alle actieve diensten.',
     DOSSIER_NOT_SUBMITTABLE: 'De goedgekeurde dossierversie is niet meer actueel. Laat de actuele versie indienen en beoordelen.',
     FOUR_EYES_REQUIRED: 'De beoordelaar en de goedkeurder moeten verschillende personen zijn.',
@@ -147,7 +147,7 @@ export default async function ProviderReviewDetailPage({
                 </select>
               </label>
               <label className="grid gap-2 font-semibold">
-                Melding voor de dienstverlener
+                Melding voor de professional
                 <textarea name="providerMessage" required minLength={10} maxLength={1000} className={`${inputClass} min-h-28`} />
               </label>
               <label className="grid gap-2 font-semibold">

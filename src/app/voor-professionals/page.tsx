@@ -22,7 +22,7 @@ export default function ProfessionalsPage() {
     <Section spacing="compact">
       <Heading as="h2" size="h2">Van professioneel profiel naar relevante opdrachten</Heading>
       <div className="mt-6 grid gap-4 md:grid-cols-3">
-        <Card><Heading as="h3" size="h3">Maak uw profiel compleet</Heading><Text className="mt-3 text-text-secondary">Leg de deskundigheid, kwalificaties en het werkgebied van uw professionele organisatie vast in uw dienstverlenersprofiel.</Text></Card>
+        <Card><Heading as="h3" size="h3">Maak uw profiel compleet</Heading><Text className="mt-3 text-text-secondary">Leg de deskundigheid, kwalificaties en het werkgebied van uw professionele organisatie vast in uw professionele profiel.</Text></Card>
         <Card><Heading as="h3" size="h3">Maak uw expertise zichtbaar</Heading><Text className="mt-3 text-text-secondary">Uw profiel helpt WorkMatchr om vraag en expertise bij elkaar te brengen. Deskundigheid wordt gecontroleerd voordat deze voor passende opdrachten wordt gebruikt.</Text></Card>
         <Card><Heading as="h3" size="h3">Reageer op relevante opdrachten</Heading><Text className="mt-3 text-text-secondary">Bekijk opdrachten die aansluiten op de gecontroleerde deskundigheid en het werkgebied van uw organisatie. Bij beschikbare opdrachten kunt u uw interesse tonen.</Text></Card>
       </div>

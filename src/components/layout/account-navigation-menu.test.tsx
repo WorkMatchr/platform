@@ -20,7 +20,7 @@ const groups = [
     label: 'Organisatie',
     links: [
       { href: '/organisatie', label: 'Organisatie' },
-      { href: '/aanbiedersdossier', label: 'Dienstverlenersprofiel' },
+      { href: '/aanbiedersdossier', label: 'Professioneel profiel' },
       { href: '/aanbiedersdossier/professionals', label: 'Professionals' },
     ],
   },

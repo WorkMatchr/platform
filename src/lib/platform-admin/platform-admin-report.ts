@@ -14,7 +14,7 @@ export function createPlatformReportCsv(data: {
 }) {
   const rows: Array<[string, string, unknown]> = [
     ...Object.entries(data.dashboard.platform).map(([metric, value]) => ['Platform', metric, value] as [string, string, unknown]),
-    ...Object.entries(data.dashboard.providers).map(([metric, value]) => ['Dienstverleners', metric, value] as [string, string, unknown]),
+    ...Object.entries(data.dashboard.providers).map(([metric, value]) => ['Professionals', metric, value] as [string, string, unknown]),
     ...Object.entries(data.dashboard.assignments).map(([metric, value]) => ['Opdrachten', metric, value] as [string, string, unknown]),
     ...Object.entries(data.dashboard.operations).map(([metric, value]) => ['Operatie', metric, value] as [string, string, unknown]),
   ]

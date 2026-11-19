@@ -49,15 +49,15 @@ export default async function PlatformAssignmentDetailPage({
       <AdminSection title="Opdrachtgever">
         <PlatformAdminEmailForm targetType="ORGANIZATION" targetId={assignment.clientOrganization.id} returnTo={returnTo} label="Opdrachtgever mailen" />
       </AdminSection>
-      <AdminSection title="Geselecteerde dienstverleners" description="Ieder bericht wordt afzonderlijk verstuurd; er is geen massamailfunctie.">
+      <AdminSection title="Geselecteerde professionals" description="Ieder bericht wordt afzonderlijk verstuurd; er is geen massamailfunctie.">
         <div className="grid gap-3 lg:grid-cols-2">
           {[...providers.values()].map((provider) => (
             <section className="rounded-card border border-border bg-surface p-4" key={provider.id}>
               <h3 className="mb-3 font-bold text-brand-dark">{provider.name}</h3>
-              <PlatformAdminEmailForm targetType="PROVIDER" targetId={provider.id} returnTo={returnTo} label="Dienstverlener mailen" />
+              <PlatformAdminEmailForm targetType="PROVIDER" targetId={provider.id} returnTo={returnTo} label="Professional mailen" />
             </section>
           ))}
-          {providers.size === 0 ? <p className="text-sm text-text-secondary">Er zijn geen geselecteerde of uitgenodigde dienstverleners.</p> : null}
+          {providers.size === 0 ? <p className="text-sm text-text-secondary">Er zijn geen geselecteerde of uitgenodigde professionals.</p> : null}
         </div>
       </AdminSection>
       <AdminSection title="Onderzoek en interne vastlegging">

@@ -12,7 +12,7 @@ type Tx = Prisma.TransactionClient
 export const fingerprint = (v: unknown) => hashProviderJson(JSON.parse(JSON.stringify(v))).sha256
 export async function readAssignmentScope(tx: Tx, id: string, service: string, now: Date, lock = true) {
   if (!knownService(service))
-    throw new MarketplaceServiceError('VALIDATION_ERROR', 'Kies de dienst waarvoor u aanbieders zoekt.')
+    throw new MarketplaceServiceError('VALIDATION_ERROR', 'Kies de dienst waarvoor u professionals zoekt.')
   if (lock) await tx.$queryRaw`SELECT id FROM "Assignment" WHERE id=${id}::uuid FOR UPDATE`
   const a = await tx.assignment.findUniqueOrThrow({
     where: { id },

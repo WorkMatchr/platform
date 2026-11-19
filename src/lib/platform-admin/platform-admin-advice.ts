@@ -119,7 +119,7 @@ export function buildPlatformAdviceSignals(input: PlatformAdminAdviceInput): Pla
       severity: 'HIGH',
       title: `${assignment.title} wacht al ${daysOpen} dagen op een reactie`,
       explanation: `De opdracht staat ${daysOpen} dagen open en heeft nog geen ingediende reactie.`,
-      recommendedAction: 'Controleer de selectie en nodig waar passend aanvullende geschikte dienstverleners uit.',
+      recommendedAction: 'Controleer de selectie en nodig waar passend aanvullende geschikte professionals uit.',
       href: `/platformbeheer/opdrachten?q=${encodeURIComponent(assignment.title)}`,
       sources: [source('Dagen open', daysOpen), source('Reacties', assignment.responseCount)],
       ruleCode: 'STALE_ASSIGNMENT_WITHOUT_RESPONSES',
@@ -158,7 +158,7 @@ export function buildPlatformAdviceSignals(input: PlatformAdminAdviceInput): Pla
       id: `assignment-no-candidates:${matchRun.id}`,
       severity: 'HIGH',
       title: `${matchRun.assignmentTitle} heeft geen geschikte kandidaten`,
-      explanation: 'De afgeronde selectieronde bevat geen geselecteerde dienstverlener.',
+      explanation: 'De afgeronde selectieronde bevat geen geselecteerde professional.',
       recommendedAction: 'Controleer de opdrachtcriteria, providerprojecties en uitsluitingsredenen voordat een nieuwe selectie wordt gestart.',
       href: `/platformbeheer/opdrachten?q=${encodeURIComponent(matchRun.assignmentTitle)}`,
       sources: [source('Geselecteerde kandidaten', 0), source('Selectiestatus', 'COMPLETED')],
@@ -202,7 +202,7 @@ export function buildPlatformAdviceSignals(input: PlatformAdminAdviceInput): Pla
       id: `provider-verification:${provider.id}`,
       severity: 'NORMAL',
       title: `${provider.organizationName} mist vereiste verificatie`,
-      explanation: 'De dienstverlener is niet selecteerbaar doordat één of meer vereiste gegevens niet voldoende zijn geverifieerd.',
+      explanation: 'De professional is niet selecteerbaar doordat één of meer vereiste gegevens niet voldoende zijn geverifieerd.',
       recommendedAction: 'Controleer dossier, bewijs en openstaande verificatieredenen.',
       href: `/platformbeheer/dienstverleners/${provider.id}`,
       sources: [
@@ -262,7 +262,7 @@ export function selectCoreKpis(input: {
   return [
     { key: 'active-organizations', label: 'Actieve organisaties', value: input.activeOrganizations, href: '/platformbeheer/organisaties?status=ACTIVE' },
     { key: 'active-users', label: 'Actieve gebruikers', value: input.activeUsers, href: '/platformbeheer/gebruikers?status=ACTIVE' },
-    { key: 'selectable-providers', label: 'Selecteerbare dienstverleners', value: input.selectableProviders, href: '/platformbeheer/dienstverleners?status=SELECTABLE' },
+    { key: 'selectable-providers', label: 'Selecteerbare professionals', value: input.selectableProviders, href: '/platformbeheer/dienstverleners?status=SELECTABLE' },
     { key: 'open-assignments', label: 'Open opdrachten', value: input.openAssignments, href: '/platformbeheer/opdrachten' },
   ].filter((metric): metric is { key: string; label: string; value: number; href: string } => metric.value !== null)
 }

@@ -88,7 +88,7 @@ describe('provider dossier completeness', () => {
     expect(result.isSubmittable).toBe(expected)
   })
 
-  it('vereist bij nieuwe aanbieders geen verzekeringen, documenten, verklaringen of personeelsdossiers', async () => {
+  it('vereist bij nieuwe professionals geen verzekeringen, documenten, verklaringen of personeelsdossiers', async () => {
     const result = await assessProviderDossierCompletenessInTransaction(transaction({
       organization: { ...completeState.organization, provisioningEvents: [{ id: 'enrolled' }] },
       capabilities: [{ revisions: [{ serviceTermId: 'service', specialismTermId: null, deliveryModes: ['REMOTE'] }] }],

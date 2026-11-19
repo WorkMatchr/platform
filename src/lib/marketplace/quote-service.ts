@@ -166,7 +166,7 @@ export async function submitQuote(input: {
         eventId: `QUOTE_SUBMITTED:${quote.id}`,
         type: 'QUOTE_SUBMITTED',
         title: 'Nieuwe offerte ontvangen',
-        body: 'Een deelnemende aanbieder heeft een offerte ingediend.',
+        body: 'Een deelnemende professional heeft een offerte ingediend.',
         targetRoute: `/opdrachten/${assignment.requestId ?? quote.assignmentId}/offertes`,
       })
     }

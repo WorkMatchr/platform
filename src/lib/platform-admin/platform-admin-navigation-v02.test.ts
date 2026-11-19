@@ -25,11 +25,11 @@ describe('Platformbeheer v0.2 navigation', () => {
   })
   it('keeps prices, subscriptions, payments and credits together', () => {
     for (const path of ['/financien', '/financien/facturen/123', '/marketplace/regels', '/dienstverleners/123/credits']) {
-      expect(getPlatformAdminActiveItem('/platformbeheer' + path, 'ADMIN')?.chapter.label).toBe('Financieel')
+      expect(getPlatformAdminActiveItem('/platformbeheer' + path, 'ADMIN')?.chapter.label).toBe('Financiën')
     }
   })
   it('selects the most specific page and excludes prefix lookalikes', () => {
-    expect(getPlatformAdminActiveItem('/platformbeheer/marketplace/betrouwbaarheid/123', 'ADMIN')?.chapter.label).toBe('Opdrachten & dienstverlening')
+    expect(getPlatformAdminActiveItem('/platformbeheer/marketplace/betrouwbaarheid/123', 'ADMIN')?.chapter.label).toBe('Professionals')
     expect(getPlatformAdminActiveItem('/platformbeheer/financien/facturen', 'ADMIN')?.item.label).toBe('Facturen')
     expect(getPlatformAdminActiveItem('/platformbeheer/financien-extra', 'ADMIN')).toBeUndefined()
   })
@@ -37,4 +37,28 @@ describe('Platformbeheer v0.2 navigation', () => {
     expect(getPlatformAdminChapters('MEMBER').flatMap((entry) => entry.items.map((item) => item.href))).toEqual(['/platformbeheer/auditor'])
     expect(getPlatformAdminActiveItem('/platformbeheer/financien', 'MEMBER')).toBeUndefined()
   })
+})
+
+
+it.each([
+  ['/platformbeheer/organisaties', 'audience=clients', 'Opdrachtgevers'],
+  ['/platformbeheer/organisaties', 'audience=unknown', 'Organisaties en accounts'],
+  ['/platformbeheer/gebruikers', '', 'Organisaties en accounts'],
+  ['/platformbeheer/opdrachten', 'view=matching&q=test', 'Matching en uitnodigingen'],
+  ['/platformbeheer/opdrachten', 'view=quotes', 'Offertes en gunningen'],
+  ['/platformbeheer/opdrachten', 'view=unknown', 'Opdrachten'],
+  ['/platformbeheer/opdrachten/id', 'view=quotes', 'Opdrachten'],
+])('selects the existing filtered view on %s?%s', (path, query, label) => {
+  expect(getPlatformAdminActiveItem(path, 'ADMIN', query)?.item.label).toBe(label)
+  expect(getPlatformAdminActiveItem(path, 'MEMBER', query)).toBeUndefined()
+})
+
+
+it('preserves the accepted Academy labels and deep links after integration', () => {
+  expect(platformAdminChapters.find(chapter => chapter.label === 'Academy')?.items).toEqual([
+    { href: '/platformbeheer/academy/cursussen', label: 'Cursussen & resultaten' },
+    { href: '/platformbeheer/academy/certificaten', label: 'Bewijs van deelname' },
+    { href: '/platformbeheer/academy/certificaten/sjablonen', label: 'Deelnamesjablonen' },
+  ])
+  expect(getPlatformAdminActiveItem('/platformbeheer/academy/certificaten/sjablonen', 'OWNER', 'id=existing-design')?.item.label).toBe('Deelnamesjablonen')
 })

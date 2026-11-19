@@ -26,7 +26,7 @@ export type ProviderErrorCode =
   | 'UNEXPECTED_FAILURE'
 
 const messages: Record<ProviderErrorCode, string> = {
-  ACCESS_DENIED: 'U heeft geen toegang tot deze actie in het dienstverlenersprofiel.',
+  ACCESS_DENIED: 'U heeft geen toegang tot deze actie in het professionele profiel.',
   NOT_FOUND: 'De aanbiedersgegevens zijn niet gevonden.',
   VALIDATION_ERROR: 'De aangeleverde aanbiedersgegevens zijn niet geldig.',
   CONFLICT: 'De aanbiedersgegevens zijn intussen gewijzigd. Vernieuw de gegevens en probeer het opnieuw.',
@@ -40,16 +40,16 @@ const messages: Record<ProviderErrorCode, string> = {
   QUALIFICATION_REQUIREMENTS_NOT_CONFIGURED: 'De beroepskwalificatievereisten zijn nog niet geconfigureerd.',
   EVIDENCE_NOT_CLEAN: 'Het bewijsdocument is nog niet veilig beschikbaar.',
   FOUR_EYES_REQUIRED: 'Dit besluit vereist twee verschillende bevoegde beoordelaars.',
-  PROVIDER_BLOCKED: 'De aanbieder is geblokkeerd voor deze actie.',
+  PROVIDER_BLOCKED: 'De professional is geblokkeerd voor deze actie.',
   PROJECTION_NOT_ALLOWED: 'De gevalideerde selectiegegevens kunnen nog niet veilig worden samengesteld.',
   ACTIVE_SUBMISSION_EXISTS: 'Er bestaat al een actieve dossierindiening.',
-  DOSSIER_NOT_SUBMITTABLE: 'Het dienstverlenersprofiel is nog niet gereed om in te dienen.',
-  DOSSIER_LOCKED: 'Het dienstverlenersprofiel is tijdens de beoordeling alleen-lezen.',
+  DOSSIER_NOT_SUBMITTABLE: 'Het professionele profiel is nog niet gereed om in te dienen.',
+  DOSSIER_LOCKED: 'Het professionele profiel is tijdens de beoordeling alleen-lezen.',
   SECTION_NOT_EDITABLE: 'Dit dossieronderdeel is niet heropend voor wijzigingen.',
   FINDING_NOT_RESOLVED: 'Nog niet alle herstelpunten zijn voldoende beantwoord.',
   TERM_NOT_ACCEPTED: 'Een verplichte verklaring is nog niet geaccepteerd.',
   CAPACITY_EXPIRED: 'De capaciteitsbevestiging is verlopen.',
-  CAPACITY_DEPRECATED: 'Beschikbaarheids- en capaciteitsgegevens worden niet meer in het dienstverlenersprofiel bijgehouden.',
+  CAPACITY_DEPRECATED: 'Beschikbaarheids- en capaciteitsgegevens worden niet meer in het professionele profiel bijgehouden.',
   UNEXPECTED_FAILURE: 'De actie kon niet veilig worden uitgevoerd.',
 }
 

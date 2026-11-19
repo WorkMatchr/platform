@@ -43,7 +43,7 @@ export default async function PlatformActionCenterPage({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusPill tone={severity.tone}>{severity.label}</StatusPill>
-                        <StatusPill>{action.category}</StatusPill>
+                        <StatusPill>{action.category === 'Dienstverleners' ? 'Professionals' : action.category}</StatusPill>
                         <StatusPill tone="warning">{platformActionStatusLabels[action.status]}</StatusPill>
                       </div>
                       <h2 className="mt-3 text-lg font-bold text-brand-dark">{action.title}</h2>

@@ -23,7 +23,7 @@ export default async function PlatformProvidersPage({ searchParams }: { searchPa
   const providers = await listPlatformProviders(administrator.id, filters)
   return (
     <>
-      <AdminPageHeader title="Dienstverleners" description="Kwalificatie, dossierstatus en selecteerbaarheid blijven afzonderlijk zichtbaar." />
+      <AdminPageHeader title="Professionals" description="Kwalificatie, dossierstatus en selecteerbaarheid blijven afzonderlijk zichtbaar." />
       <FilterForm>
         <FilterField name="q" label="Organisatienaam" defaultValue={filters.query} />
         <FilterField name="status" label="Selecteerbaarheid"><select className="min-h-10 rounded-control border border-border px-3" name="status" defaultValue={filters.status ?? ''}><option value="">Alle statussen</option>{Object.entries(providerSelectabilityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></FilterField>
@@ -32,8 +32,8 @@ export default async function PlatformProvidersPage({ searchParams }: { searchPa
         <FilterField name="region" label="Regio" defaultValue={filters.region} />
         <FilterField name="qualification" label="Kwalificatie" defaultValue={filters.qualification} />
       </FilterForm>
-      {providers.length === 0 ? <EmptyState>Geen dienstverleners gevonden met deze filters.</EmptyState> : (
-        <AdminTable headers={['Dienstverlener', 'Dossier', 'Kwalificatie', 'Volledigheid', 'Selecteerbaarheid', 'Professionals', 'Actie']}>
+      {providers.length === 0 ? <EmptyState>Geen professionals gevonden met deze filters.</EmptyState> : (
+        <AdminTable headers={['Organisatie', 'Dossier', 'Kwalificatie', 'Volledigheid', 'Selecteerbaarheid', 'Professionals', 'Actie']}>
           {providers.map((provider) => <tr key={provider.id}>
             <td className="px-4 py-3 font-semibold text-brand-dark">{provider.organization.name}</td>
             <td className="px-4 py-3">{providerLifecycleLabels[provider.lifecycleStatus]}</td>

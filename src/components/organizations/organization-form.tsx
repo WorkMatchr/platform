@@ -40,8 +40,8 @@ type OrganizationFormProps = {
 
 const organizationTypes = [
   { value: 'CLIENT', label: 'Opdrachtgever' },
-  { value: 'PROVIDER', label: 'Aanbieder' },
-  { value: 'BOTH', label: 'Opdrachtgever en aanbieder' },
+  { value: 'PROVIDER', label: 'Professional' },
+  { value: 'BOTH', label: 'Opdrachtgever en professional' },
 ] as const
 
 export function OrganizationForm({ action, initialValues = {}, mode, sectors, fixedOrganizationType }: OrganizationFormProps) {

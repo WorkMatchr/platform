@@ -20,7 +20,7 @@ function profile(hasActivePro: boolean) {
   } as never
 }
 
-describe('WorkMatchr Pro-badge op het dienstverlenersprofiel', () => {
+describe('WorkMatchr Pro-badge op het professionele profiel', () => {
   it('toont de badge uitsluitend bij een effectief Pro-recht', () => {
     const active = renderToStaticMarkup(<ProviderDecisionProfile profile={profile(true)} backHref="/opdrachten/voorbeeld" backLabel="Terug" />)
     const inactive = renderToStaticMarkup(<ProviderDecisionProfile profile={profile(false)} backHref="/opdrachten/voorbeeld" backLabel="Terug" />)

@@ -10,13 +10,13 @@ export default async function PlatformReportsPage() {
     <>
       <AdminPageHeader
         title="Rapportages"
-        description="Een eerste, reproduceerbare rapportage over groei, opdrachten, dienstverleners en marketplaceconversie."
+        description="Een eerste, reproduceerbare rapportage over groei, opdrachten, professionals en marketplaceconversie."
         action={<Link className="inline-flex min-h-11 items-center rounded-control border border-border bg-surface px-4 text-sm font-semibold text-brand-dark" href="/platformbeheer/rapportages/export">Exporteer CSV</Link>}
       />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <MetricCard label="Organisaties" value={report.dashboard.platform.organizations} />
         <MetricCard label="Actieve gebruikers" value={report.dashboard.platform.activeUsers} />
-        <MetricCard label="Dienstverleners" value={report.dashboard.providers.total} />
+        <MetricCard label="Professionals" value={report.dashboard.providers.total} />
         <MetricCard label="Gunningen" value={report.marketplace.awards} />
       </div>
       <AdminSection title="Groei per maand">

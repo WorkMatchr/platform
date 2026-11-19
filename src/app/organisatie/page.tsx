@@ -12,8 +12,8 @@ import { organizationRoleLabels as roleLabels } from '@/lib/presentation/platfor
 export const metadata: Metadata = { title: 'Uw organisatie | WorkMatchr' }
 const typeLabels = {
   CLIENT: 'Opdrachtgever',
-  PROVIDER: 'Aanbieder',
-  BOTH: 'Opdrachtgever en aanbieder',
+  PROVIDER: 'Professional',
+  BOTH: 'Opdrachtgever en professional',
   PLATFORM_OPERATOR: 'Platformorganisatie',
 } as const
 const statusLabels = { PENDING: 'In afwachting', ACTIVE: 'Actief', SUSPENDED: 'Geschorst', ARCHIVED: 'Gearchiveerd' } as const
@@ -29,9 +29,9 @@ export default async function OrganizationPage({ searchParams }: { searchParams:
     : query.gewijzigd === '1'
       ? 'De organisatiegegevens zijn bijgewerkt.'
       : query.toegang === 'geen-aanbieder'
-        ? 'De actieve organisatie is geen dienstverlener. Kies een dienstverlenersorganisatie om het dienstverlenersprofiel te openen.'
+        ? 'De actieve organisatie heeft geen professionalprofiel. Kies een organisatie van professionals om het professionele profiel te openen.'
         : query.toegang === 'providerprofiel-ontbreekt'
-          ? 'Voor deze dienstverlener ontbreekt het dienstverlenersprofiel. Neem contact op met WorkMatchr voordat u professionals toevoegt.'
+          ? 'Voor deze organisatie ontbreekt het professionele profiel. Neem contact op met WorkMatchr voordat u professionals toevoegt.'
           : query.toegang
             ? 'Deze organisatieactie is niet toegestaan.'
             : null
@@ -55,7 +55,7 @@ export default async function OrganizationPage({ searchParams }: { searchParams:
       <Detail label="Locatie" value={location ? `${location.addressLine}, ${location.postalCode} ${location.city}, ${location.countryCode}` : null} />
       <Detail label="Organisatiesectoren" value={organization.sectors.map((item) => item.sector.name).join(', ')} />
       {user.accountType === 'PROFESSIONAL' && organization.providerProfile && (organization.organizationType === 'PROVIDER' || organization.organizationType === 'BOTH') && <div>
-        <dt className="text-sm font-semibold text-text-secondary">Dienstverlenersprofiel</dt>
+        <dt className="text-sm font-semibold text-text-secondary">Professioneel profiel</dt>
         <dd className="mt-1"><LinkButton href="/aanbiedersdossier" variant="outline">Dossier en beoordelingsstatus bekijken</LinkButton></dd>
       </div>}
     </dl></Card>

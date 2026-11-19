@@ -17,12 +17,12 @@ const clientContext = {
 }
 
 const providerContext = {
-  user: { displayName: 'Aanbieder', email: 'aanbieder@example.invalid', accountType: 'PROFESSIONAL' as const },
+  user: { displayName: 'Professional', email: 'professional@example.invalid', accountType: 'PROFESSIONAL' as const },
   activeMembership: {
     role: 'ADMIN' as const,
     organization: {
       id: 'provider-1',
-      name: 'Aanbieder BV',
+      name: 'Professional BV',
       organizationType: 'PROVIDER' as const,
       providerProfile: { id: 'profile-1' },
     },
@@ -76,11 +76,11 @@ describe('gedeelde headercontext', () => {
 
   it('kent een ingelogde provider en diens actieve organisatierol', () => {
     const model = buildHeaderViewModel(providerContext)
-    expect(model.activeOrganization).toEqual({ id: 'provider-1', name: 'Aanbieder BV', role: 'ADMIN' })
+    expect(model.activeOrganization).toEqual({ id: 'provider-1', name: 'Professional BV', role: 'ADMIN' })
     expect(model.navigationGroups.find((group) => group.key === 'organization')?.links).toEqual([
       { href: '/organisatie', label: 'Organisatie' },
       { href: '/organisatie/gebruikers', label: 'Medewerkers' },
-      { href: '/aanbiedersdossier', label: 'Dienstverlenersprofiel' },
+      { href: '/aanbiedersdossier', label: 'Professioneel profiel' },
       { href: '/aanbiedersdossier/diensten-en-ervaring', label: 'Mijn dienstverlening' },
     ])
     expect(model.navigationGroups.find((group) => group.key === 'work')?.links).toEqual(expect.arrayContaining([

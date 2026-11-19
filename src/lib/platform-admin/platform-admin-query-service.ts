@@ -514,6 +514,7 @@ export async function getPlatformActionCenter(actorUserId: string, at = new Date
 }
 
 export type OrganizationListFilters = {
+  audience?: 'clients'
   query?: string
   status?: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED'
   type?: 'CLIENT' | 'PROVIDER' | 'BOTH' | 'PLATFORM_OPERATOR'
@@ -528,6 +529,7 @@ export async function listPlatformOrganizations(actorUserId: string, filters: Or
       systemKey: null,
       ...(filters.status ? { status: filters.status } : {}),
       ...(filters.type ? { organizationType: filters.type } : {}),
+      ...(filters.audience === 'clients' ? { AND: [{ organizationType: { in: ['CLIENT', 'BOTH'] } }] } : {}),
       ...(query ? { OR: [{ name: { contains: query, mode: 'insensitive' } }, { tradeName: { contains: query, mode: 'insensitive' } }] } : {}),
     },
     orderBy: filters.sort === 'oldest' ? { createdAt: 'asc' } : filters.sort === 'newest' ? { createdAt: 'desc' } : { name: 'asc' },
@@ -652,7 +654,7 @@ export async function getPlatformAdminCommunicationDetail(actorUserId: string, c
         where: { id: communication.targetEntityId },
         select: { organization: { select: { name: true } } },
       })
-      return provider?.organization.name ?? 'Dienstverlener is niet meer beschikbaar'
+      return provider?.organization.name ?? 'Professional is niet meer beschikbaar'
     }
     return 'Doelcontext is niet beschikbaar'
   })()
@@ -845,6 +847,7 @@ export async function getPlatformProviderDetail(actorUserId: string, providerPro
 }
 
 export type AssignmentListFilters = {
+  view?: 'matching' | 'quotes'
   query?: string
   status?: AssignmentStatus
   sector?: string
@@ -864,6 +867,13 @@ export async function listPlatformAssignments(actorUserId: string, filters: Assi
       ...(filters.sector ? { sector: { slug: filters.sector } } : {}),
       ...(filters.specialism ? { primarySpecialism: { slug: filters.specialism } } : {}),
       ...(ageDate ? { createdAt: { lte: ageDate } } : {}),
+      ...(filters.view === 'matching' ? { AND: [{ OR: [
+        { status: { in: ['OPEN', 'MATCHING', 'AWAITING_RESPONSES'] } },
+        { marketplaceInvitations: { some: {} } },
+        { providerSelections: { some: {} } },
+      ] }] } : filters.view === 'quotes' ? { AND: [{ OR: [
+        { marketplaceQuotes: { some: {} } }, { awardDecision: { isNot: null } },
+      ] }] } : {}),
     },
     orderBy: { updatedAt: 'desc' },
     take: MAX_ROWS,

@@ -15,7 +15,7 @@ import {
   updateProviderProfileSelections,
 } from './provider-decision-profile-service'
 
-describe('dienstverlenersprofiel', () => {
+describe('professionele profiel', () => {
   it('berekent volledigheid uitsluitend als afgeleide UX-indicator', () => {
     expect(deriveProviderProfileCompleteness({
       logoStorageKey: null,

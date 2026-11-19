@@ -361,7 +361,7 @@ export async function runMarketplaceMatching(input: {
         fromStatus: 'OPEN',
         toStatus: selected.length > 0 ? 'AWAITING_RESPONSES' : 'MATCHING',
         changedByUserId: input.actorUserId,
-        reason: selected.length > 0 ? 'Selectie afgerond en uitnodigingen aangemaakt.' : 'Geen geschikte aanbieders gevonden.',
+        reason: selected.length > 0 ? 'Selectie afgerond en uitnodigingen aangemaakt.' : 'Geen geschikte professionals gevonden.',
       },
     })
     await writeMarketplaceAudit(transaction, {

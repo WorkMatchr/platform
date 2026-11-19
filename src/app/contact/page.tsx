@@ -33,7 +33,7 @@ const contactOptions = [
   },
   {
     title: 'Voor professionals',
-    description: 'Wilt u WorkMatchr gebruiken als professional of heeft u een vraag over uw dienstverlenersprofiel?',
+    description: 'Wilt u WorkMatchr gebruiken als professional of heeft u een vraag over uw professionele profiel?',
     action: { label: 'Naar registratie', href: '/registreren?accountType=PROFESSIONAL' },
   },
   {

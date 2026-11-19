@@ -111,7 +111,7 @@ export function buildHeaderViewModel(
                 ? [{ href: '/organisatie/gebruikers', label: 'Medewerkers' }] : []),
               ...(supportsProviderWork
                 ? [
-                    { href: '/aanbiedersdossier', label: 'Dienstverlenersprofiel' },
+                    { href: '/aanbiedersdossier', label: 'Professioneel profiel' },
                     { href: '/aanbiedersdossier/diensten-en-ervaring', label: 'Mijn dienstverlening' },
                   ]
                 : []),

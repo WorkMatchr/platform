@@ -92,7 +92,7 @@ describe('platformbeheeradvies', () => {
       openAssignments: 3,
     }).map((metric) => metric.label)).toEqual([
       'Actieve organisaties',
-      'Selecteerbare dienstverleners',
+      'Selecteerbare professionals',
       'Open opdrachten',
     ])
 

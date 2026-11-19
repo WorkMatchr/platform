@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 const navigation = vi.hoisted(() => ({ pathname: '/platformbeheer/financien/betalingen/payment-id' }))
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => navigation.pathname,
+  usePathname: () => navigation.pathname, useSearchParams: () => new URLSearchParams(),
 }))
 
 import { isPlatformAdminRouteActive, PlatformAdminNavigationMenu } from './platform-admin-navigation-menu'
@@ -12,7 +12,7 @@ import { isPlatformAdminRouteActive, PlatformAdminNavigationMenu } from './platf
 describe('inklapbare platformbeheernavigatie', () => {
   it('opent de actieve groep en markeert de meest passende route', () => {
     const html = renderToStaticMarkup(<PlatformAdminNavigationMenu membershipRole="ADMIN" />)
-    const finance = html.slice(html.indexOf('Financieel'), html.indexOf('Systeem'))
+    const finance = html.match(/<details[\s\S]*?<\/details>/g)!.find(group => group.includes('open=""'))!
     expect(finance).toContain('aria-current="page"')
     expect(finance).toContain('Betalingen')
     expect(html.match(/open=""/g)).toHaveLength(1)
@@ -26,20 +26,20 @@ describe('inklapbare platformbeheernavigatie', () => {
   it('geeft een geneste systeemroute voorrang boven de bredere Marketplace-route', () => {
     navigation.pathname = '/platformbeheer/marketplace/regels'
     const html = renderToStaticMarkup(<PlatformAdminNavigationMenu membershipRole="ADMIN" />)
-    const systemStart = html.lastIndexOf('<details', html.indexOf('Systeem'))
+    const systemStart = html.lastIndexOf('<details', html.indexOf('Financiën'))
     const system = html.slice(systemStart)
     expect(system).toMatch(/^<details[^>]*open=""/)
     expect(system).toContain('aria-current="page"')
-    expect(system).toContain('Bedrijfsregels')
+    expect(system).toContain('Prijzen &amp; bedrijfsregels')
     expect(html.match(/aria-current="page"/g)).toHaveLength(1)
   })
 
-  it('wisselt de zeven beheergroepen volgens A-B-A-B-A-B-A af', () => {
+  it('wisselt de acht beheergroepen volgens A-B-A-B-A-B-A-B af', () => {
     navigation.pathname = '/platformbeheer'
     const html = renderToStaticMarkup(<PlatformAdminNavigationMenu membershipRole="ADMIN" />)
     const summaries = [...html.matchAll(/<summary class="([^"]+)"/g)].map((match) => match[1])
 
-    expect(summaries).toHaveLength(7)
+    expect(summaries).toHaveLength(8)
     expect(summaries.map((classes) => classes.includes('border-sky-200 bg-sky-50'))).toEqual([
       true,
       false,
@@ -48,6 +48,7 @@ describe('inklapbare platformbeheernavigatie', () => {
       true,
       false,
       true,
+      false,
     ])
     expect(summaries[1]).toContain('border-slate-200 bg-slate-50')
     expect(summaries[3]).toContain('border-slate-200 bg-slate-50')
@@ -60,5 +61,5 @@ it.each(['/platformbeheer/trading/toegang', '/platformbeheer/instellingen'])('op
   expect(html.match(/open=""/g)).toHaveLength(1)
   expect(html.match(/aria-current="page"/g)).toHaveLength(1)
   const groups = html.match(/<details[\s\S]*?<\/details>/g)!
-  expect(groups.find(group => group.includes('open=""'))).toContain(pathname.includes('/trading/') ? '>Trading<' : '>Systeem<')
+  expect(groups.find(group => group.includes('open=""'))).toContain('>Platforminstellingen<')
 })

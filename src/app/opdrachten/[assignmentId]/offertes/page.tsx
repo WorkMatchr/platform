@@ -37,7 +37,7 @@ export default async function ClientQuotesPage({ params }: { params: Promise<{ a
         {assignment.marketplaceQuotes.map((quote) => quote.submittedVersion ? (
           <Card key={quote.id}>
             <h2 className="text-xl font-semibold">{quote.providerOrganization.name}</h2>
-            <Link className="mt-2 inline-block font-semibold underline" href={`/opdrachten/${assignment.id}/dienstverleners/${quote.providerProfileId}`}>Dienstverlenersprofiel bekijken</Link>
+            <Link className="mt-2 inline-block font-semibold underline" href={`/opdrachten/${assignment.id}/dienstverleners/${quote.providerProfileId}`}>Professioneel profiel bekijken</Link>
             <p className="mt-3 text-2xl font-bold">€ {(Number(quote.submittedVersion.priceCents) / 100).toLocaleString('nl-NL', { minimumFractionDigits: 2 })}</p>
             <h3 className="mt-5 font-semibold">Toelichting op de prijs</h3>
             <p className="mt-1 whitespace-pre-wrap">{quote.submittedVersion.priceExplanation}</p>

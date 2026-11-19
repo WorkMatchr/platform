@@ -42,15 +42,15 @@ export function ProviderDossierNavigation({ items }: { items: ProviderNavigation
 
   return (
     <>
-      <nav className="hidden lg:block" aria-label="Onderdelen dienstverlenersprofiel">{list}</nav>
+      <nav className="hidden lg:block" aria-label="Onderdelen professionele profiel">{list}</nav>
       <DisclosureMenu
-        ariaLabel="Onderdelen van het dienstverlenersprofiel openen of sluiten"
+        ariaLabel="Onderdelen van het professionele profiel openen of sluiten"
         className="rounded-card border border-border bg-surface p-4 lg:hidden"
         buttonClassName="flex min-h-11 w-full items-center justify-between font-semibold text-brand-dark"
         panelClassName="mt-4"
         trigger={<><span>Dossieronderdelen</span><span aria-hidden="true">&#9662;</span></>}
       >
-        <nav aria-label="Mobiele onderdelen dienstverlenersprofiel">{list}</nav>
+        <nav aria-label="Mobiele onderdelen professionele profiel">{list}</nav>
       </DisclosureMenu>
     </>
   )

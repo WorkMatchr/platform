@@ -37,11 +37,11 @@ type AccountContext = {
 }
 
 const platformRoleLabels = { USER: 'Gebruiker', ADMIN: 'Platformbeheerder' } as const
-const accountTypeLabels = { CLIENT: 'Bedrijf', PROFESSIONAL: 'Professional' } as const
+const accountTypeLabels = { CLIENT: 'Opdrachtgever', PROFESSIONAL: 'Professional' } as const
 const organizationTypeLabels = {
   CLIENT: 'Opdrachtgever',
-  PROVIDER: 'Aanbieder',
-  BOTH: 'Opdrachtgever en aanbieder',
+  PROVIDER: 'Professional',
+  BOTH: 'Opdrachtgever en professional',
   PLATFORM_OPERATOR: 'Platformorganisatie',
 } as const
 const organizationStatusLabels = {

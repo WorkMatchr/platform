@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-describe('opdrachtgebonden dienstverlenersprofiel', () => {
+describe('opdrachtgebonden professionele profiel', () => {
   const component = fs.readFileSync(path.join(process.cwd(), 'src/components/providers/provider-decision-profile.tsx'), 'utf8')
   const route = fs.readFileSync(path.join(process.cwd(), 'src/app/opdrachten/[assignmentId]/dienstverleners/[providerProfileId]/page.tsx'), 'utf8')
   const service = fs.readFileSync(path.join(process.cwd(), 'src/lib/providers/provider-decision-profile-service.ts'), 'utf8')

@@ -94,20 +94,20 @@ describe('headerweergave per sessiecontext', () => {
     expect(html).not.toContain('Mijn organisatie')
     expect(html).not.toContain('Mijn adviesdossiers')
     expect(html).toContain('Eigenaar')
-    expect(html).not.toContain('Dienstverlenersprofiel')
+    expect(html).not.toContain('Professioneel profiel')
     expect(html).not.toContain('Credits &amp; facturen')
     expect(html).not.toContain('Credits &amp; facturen')
     expect(html).not.toContain('WorkMatchr Pro')
   })
 
-  it('toont voor een provider de actieve organisatie en het dienstverlenersprofiel', async () => {
+  it('toont voor een provider de actieve organisatie en het professionele profiel', async () => {
     mocks.getContext.mockResolvedValue({
-      user: { displayName: 'Aanbieder', email: 'aanbieder@example.invalid', accountType: 'PROFESSIONAL' },
+      user: { displayName: 'Professional', email: 'professional@example.invalid', accountType: 'PROFESSIONAL' },
       activeMembership: {
         role: 'ADMIN',
         organization: {
           id: 'provider-1',
-          name: 'Aanbieder BV',
+          name: 'Professional BV',
           organizationType: 'PROVIDER',
           providerProfile: { id: 'profile-1' },
         },
@@ -117,12 +117,12 @@ describe('headerweergave per sessiecontext', () => {
     const html = await renderHeader()
 
     expect(html).not.toContain('Inloggen')
-    expect(html).toContain('Aanbieder BV')
+    expect(html).toContain('Professional BV')
     expect(html).toContain('Beheerder')
     expect(html).toContain('Diensten')
     expect(html).toContain('Kenniscentrum')
     expect(html).toContain('Arbo Compliance Check')
-    expect(html).toContain('Dienstverlenersprofiel')
+    expect(html).toContain('Professioneel profiel')
     expect(html).toContain('href="/credits"')
     expect(html).toContain('Credits &amp; facturen')
     expect(html).toContain('href="/credits/pro"')

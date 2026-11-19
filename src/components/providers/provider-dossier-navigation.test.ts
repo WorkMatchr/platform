@@ -14,7 +14,7 @@ const servicesGroup: ProviderNavigationItem = {
   status: 'Actie nodig',
 }
 
-describe('dienstverlenersprofiel-navigatiecontext', () => {
+describe('professionele profiel-navigatiecontext', () => {
   it('houdt Sectoren en diensten actief op Sectorervaring', () => {
     expect(isProviderNavigationItemCurrent(servicesGroup, '/aanbiedersdossier/sectorervaring')).toBe(true)
   })
@@ -50,7 +50,7 @@ describe('dienstverlenersprofiel-navigatiecontext', () => {
     const source = readFileSync(join(process.cwd(), 'src/components/providers/provider-dossier-navigation.tsx'), 'utf8')
     expect(source).toContain('<DisclosureMenu')
     expect(source).not.toContain('<details')
-    expect(source).toContain('Mobiele onderdelen dienstverlenersprofiel')
+    expect(source).toContain('Mobiele onderdelen professionele profiel')
     expect(source).not.toMatch(/Aanbiedersdossier|Providerdossier|Mijn providerdossier/)
   })
 })

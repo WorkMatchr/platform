@@ -1,7 +1,7 @@
 import type { AccountType, OrganizationType } from '@/generated/prisma/client'
 
 export const accountTypeLabels: Record<AccountType, string> = {
-  CLIENT: 'Bedrijf',
+  CLIENT: 'Opdrachtgever',
   PROFESSIONAL: 'Professional',
 }
 

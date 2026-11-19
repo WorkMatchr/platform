@@ -35,7 +35,7 @@ describe('opdrachtautorisatiebeleid', () => {
     expect(canViewAssignment({ ...context, organizationStatus: 'ARCHIVED' })).toBe(false)
   })
 
-  it('weigert een organisatie die uitsluitend aanbieder is', () => {
+  it('weigert een organisatie die uitsluitend professional is', () => {
     expect(canViewAssignment({ ...context, organizationType: 'PROVIDER' })).toBe(false)
     expect(canManageAssignment({ ...context, membershipRole: 'OWNER', organizationType: 'PROVIDER' })).toBe(false)
   })

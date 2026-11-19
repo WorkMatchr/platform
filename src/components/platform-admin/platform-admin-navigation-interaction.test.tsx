@@ -2,23 +2,26 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 const route = vi.hoisted(() => ({ pathname: '/platformbeheer/trading/toegang' }))
-vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => route.pathname,
+  useSearchParams: () => new URLSearchParams(),
+}))
 import { PlatformAdminNavigationMenu } from './platform-admin-navigation-menu'
 afterEach(cleanup)
-it('houdt Trading en Systeem onafhankelijk en volgt daarna de actieve route', async () => {
+it('houdt Platforminstellingen en Financiën onafhankelijk en volgt daarna de actieve route', async () => {
   const view = render(<PlatformAdminNavigationMenu membershipRole="ADMIN" />)
-  const trading = screen.getByText('Trading').closest('details')!
-  const system = screen.getByText('Systeem').closest('details')!
-  expect(trading.open).toBe(true); expect(system.open).toBe(false)
-  system.open = true; fireEvent(system, new Event('toggle'))
-  await waitFor(() => expect(system.open).toBe(true))
-  trading.open = false; fireEvent(trading, new Event('toggle'))
-  await waitFor(() => expect(trading.open).toBe(false))
-  expect(system.open).toBe(true)
-  route.pathname = '/platformbeheer/instellingen'
+  const settings = screen.getByText('Platforminstellingen').closest('details')!
+  const finance = screen.getByText('Financiën').closest('details')!
+  expect(settings.open).toBe(true); expect(finance.open).toBe(false)
+  finance.open = true; fireEvent(finance, new Event('toggle'))
+  await waitFor(() => expect(finance.open).toBe(true))
+  settings.open = false; fireEvent(settings, new Event('toggle'))
+  await waitFor(() => expect(settings.open).toBe(false))
+  expect(finance.open).toBe(true)
+  route.pathname = '/platformbeheer/financien/betalingen'
   view.rerender(<PlatformAdminNavigationMenu membershipRole="ADMIN" />)
-  expect(trading.open).toBe(false); expect(system.open).toBe(true)
-  const link = screen.getByRole('link', {name: 'Instellingen'})
+  expect(settings.open).toBe(false); expect(finance.open).toBe(true)
+  const link = screen.getByRole('link', {name: 'Betalingen'})
   expect(link.getAttribute('aria-current')).toBe('page')
   link.focus(); expect(document.activeElement).toBe(link)
 })

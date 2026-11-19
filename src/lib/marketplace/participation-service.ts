@@ -95,8 +95,8 @@ export async function acceptProviderInvitation(input: {
         recipientUserId,
         eventId: `PARTICIPATION:${participation.id}`,
         type: 'PROVIDER_ACCEPTED',
-        title: 'Aanbieder neemt deel',
-        body: 'Een uitgenodigde aanbieder heeft de uitnodiging geaccepteerd.',
+        title: 'Professional neemt deel',
+        body: 'Een uitgenodigde professional heeft de uitnodiging geaccepteerd.',
         targetRoute: `/opdrachten/${externalAssignmentId(invitation.assignment)}/offertes`,
       })
     }
@@ -169,8 +169,8 @@ export async function declineProviderInvitation(input: {
         recipientUserId,
         eventId: `INVITATION_DECLINED:${invitation.id}`,
         type: 'PROVIDER_DECLINED',
-        title: 'Aanbieder neemt niet deel',
-        body: 'Een uitgenodigde aanbieder heeft de uitnodiging afgewezen.',
+        title: 'Professional neemt niet deel',
+        body: 'Een uitgenodigde professional heeft de uitnodiging afgewezen.',
         targetRoute: `/opdrachten/${externalAssignmentId(invitation.assignment)}/selectie`,
       })
     }

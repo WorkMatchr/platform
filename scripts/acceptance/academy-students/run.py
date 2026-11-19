@@ -8,7 +8,9 @@ parser.add_argument('--paid-pilot', action='store_true', help='Persoonlijke 99%%
 parser.add_argument('--management',action='store_true',help='Nieuwe cursus zonder vooraf ingevoerde cursusgegevens via de editor en de studentroute.')
 parser.add_argument('--admin-repair',action='store_true',help='Gesloten Academy: drie conceptbundels en certificaatsjablonen.')
 parser.add_argument('--final-ux',action='store_true',help='Vraagbewerking, interne kwaliteitscontrole en bewijs van deelname op gesloten Academy.')
+parser.add_argument('--platform-navigation',action='store_true',help='Geintegreerde acht beheerhoofdstukken, autorisatie en gesloten Academy.')
 args=parser.parse_args()
+if args.platform_navigation: args.admin_repair=True
 if args.final_ux: args.admin_repair=True
 if args.paid_pilot: args.assigned_pilot=True
 if sum(map(bool,[args.course,args.database_only,args.administration_only,args.management,args.admin_repair])) > 1:
@@ -63,6 +65,7 @@ try:
   run('admin-repair',vit+['--testTimeout','30000','src/lib/learning/academy-admin-repair.integration.test.ts'],p)
  if not args.management and not args.admin_repair:run('integration',vit+['--testTimeout','30000','src/lib/learning/academy-release03.integration.test.ts'],p)
 
+ if args.platform_navigation: run('platform-navigation-browser',['node','scripts/acceptance/academy-students/platform-admin-navigation.mjs'],p)
  if args.final_ux: run('final-ux-browser',['node','scripts/acceptance/academy-students/final-ux.mjs'],p)
  env.update(NODE_ENV='production',BETTER_AUTH_URL='http://127.0.0.1',NEXT_PUBLIC_APP_URL='http://127.0.0.1')
  if not args.database_only and not args.admin_repair:

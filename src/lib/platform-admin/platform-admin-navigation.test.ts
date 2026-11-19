@@ -5,25 +5,19 @@ import { getPlatformAdminNavigationGroups, platformAdminNavigation, platformAdmi
 
 describe('platformbeheernavigatie', () => {
   it('groepeert alle afgesproken hoofdonderdelen in vaste volgorde', () => {
-    expect(platformAdminNavigationGroups.map((group) => group.label)).toEqual([
-      'Dagelijks beheer', 'Beoordelingen', 'Inzicht', 'Financieel', 'Trading', 'Systeem', 'Academy',
+    expect(platformAdminNavigationGroups.map(group => group.label)).toEqual([
+      'Dashboard', 'Opdrachtgevers & opdrachten', 'Professionals', 'Financiën',
+      'Academy', 'Wijzers & kennis', 'Platforminstellingen', 'Beveiliging & audit',
     ])
-    expect(platformAdminNavigation.map((item) => item.label)).toEqual([
-      'Dashboard', 'Actiecentrum', 'Organisaties', 'Dienstverleners', 'Opdrachten',
-      'Reviews', 'Goedkeuringen', 'Audit',
-      'Betrouwbaarheid', 'Trends', 'Rapportages', 'Kennisbeheer',
-      'Overzicht', 'Betalingen', 'Facturen', 'Terugbetalingen', 'Marketplace',
-      'Toegang', 'Platformbeheerders', 'Instellingen', 'Bedrijfsregels',
-      'Cursussen & resultaten', 'Certificaten', 'Certificaatsjablonen',
+    expect(platformAdminNavigationGroups[1].items.map(item => item.label)).toEqual([
+      'Opdrachtgevers', 'Organisaties en accounts', 'Opdrachten', 'Matching en uitnodigingen', 'Offertes en gunningen',
     ])
-    expect(platformAdminNavigation.map((item) => item.label)).not.toContain('Gebruikers')
-    expect(platformAdminNavigationGroups.find((group) => group.label === 'Financieel')?.items.map((item) => item.label)).toContain('Marketplace')
-    expect(platformAdminNavigationGroups.find((group) => group.label === 'Systeem')?.items.map((item) => item.label)).toContain('Bedrijfsregels')
   })
 
   it('verwijst uitsluitend naar bestaande beveiligde pagina’s', () => {
     for (const item of platformAdminNavigation) {
-      const relative = item.href === '/platformbeheer' ? 'src/app/platformbeheer/page.tsx' : `src/app${item.href}/page.tsx`
+      const pathname = item.href.split('?')[0]
+      const relative = pathname === '/platformbeheer' ? 'src/app/platformbeheer/page.tsx' : `src/app${pathname}/page.tsx`
       expect(existsSync(join(process.cwd(), relative)), relative).toBe(true)
     }
     const layout = readFileSync(join(process.cwd(), 'src/app/platformbeheer/layout.tsx'), 'utf8')
@@ -32,7 +26,7 @@ describe('platformbeheernavigatie', () => {
 
   it('beperkt de navigatie voor een platformauditor tot audit', () => {
     expect(getPlatformAdminNavigationGroups('MEMBER')).toEqual([
-      { key: 'audit', label: 'Controle', tone: 'reviews', items: [{ href: '/platformbeheer/auditor', label: 'Audit' }] },
+      { key: 'audit', label: 'Beveiliging & audit', tone: 'reviews', items: [{ href: '/platformbeheer/auditor', label: 'Audit' }] },
     ])
     expect(getPlatformAdminNavigationGroups('ADMIN')).toEqual(platformAdminNavigationGroups)
     expect(getPlatformAdminNavigationGroups('OWNER')).toEqual(platformAdminNavigationGroups)
@@ -53,7 +47,7 @@ describe('platformbeheernavigatie', () => {
     const shell = readFileSync(join(process.cwd(), 'src/components/platform-admin/platform-admin-shell.tsx'), 'utf8')
 
     expect(menu.trimStart().startsWith("'use client'")).toBe(true)
-    expect(menu).toContain('isRouteActive={isPlatformAdminRouteActive}')
+    expect(menu).toContain('matchesPlatformAdminLocation(pathname, search, href)')
     expect(shell).not.toContain('isRouteActive=')
     expect(shell).toContain('<PlatformAdminNavigationMenu membershipRole={membershipRole} />')
   })

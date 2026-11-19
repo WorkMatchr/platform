@@ -29,9 +29,9 @@ export default async function AssignmentSelectionPage({ params,searchParams }: {
 
   return (
     <Section spacing="compact">
-      <Heading as="h1" size="h2">Dienstverleners selecteren</Heading>
+      <Heading as="h1" size="h2">Professionals selecteren</Heading>
       <p className="mt-3 text-text-secondary">
-        Start de uitlegbare selectie bewust voor {result.assignment.title}. WorkMatchr selecteert maximaal {result.assignment.maxSelections} geschikte dienstverleners.
+        Start de uitlegbare selectie bewust voor {result.assignment.title}. WorkMatchr selecteert maximaal {result.assignment.maxSelections} geschikte professionals.
       </p>
       <Card className="mt-8">
         {stale?<p>De opdracht of het dienstbeleid is gewijzigd. De eerdere selectie is niet meer geldig. Laat de actuele opdracht opnieuw controleren.</p>:latestRun ? (

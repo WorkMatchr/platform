@@ -85,7 +85,7 @@ describe('opdrachtinterfacearchitectuur', () => {
     expect(list).toContain('/opdracht-starten')
     expect(success).toContain('Uw opdracht is aangemaakt')
     expect(success).not.toContain('Conceptopdracht')
-    expect(success).not.toContain('aanbieders geselecteerd')
+    expect(success).not.toContain('professionals geselecteerd')
   })
 
   it('blokkeert indienen bij ontbrekende velden en toont rolafhankelijke controle-informatie', async () => {

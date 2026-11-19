@@ -1,5 +1,9 @@
 # Documentatie WorkMatchr
 
+- [Platformbeheer V2 — geïntegreerde correctierelease](platformbeheer-v2-release.md)
+
+- [Terminologie en platformbeheernavigatie](admin-terminology-navigation.md)
+
 - [Geïntegreerde Academy-beheercorrectie en productieprocedure](academy-admin-integration.md)
 
 - [Academy: cursusconcepten bewerken bij gesloten leeromgeving](academy-course-draft-editing.md)

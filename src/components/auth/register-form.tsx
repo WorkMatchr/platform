@@ -61,7 +61,7 @@ export function RegisterForm() {
         <legend className="font-semibold">Hoe wilt u WorkMatchr gebruiken?</legend>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {[
-            { value: 'CLIENT', title: 'Bedrijf', description: 'Ik wil een opdracht plaatsen en professionele ondersteuning vinden.' },
+            { value: 'CLIENT', title: 'Opdrachtgever', description: 'Ik wil een opdracht plaatsen en professionele ondersteuning vinden.' },
             { value: 'PROFESSIONAL', title: 'Professional', description: 'Ik wil namens mijn organisatie reageren op passende opdrachten.' },
           ].map((option) => (
             <label className="flex cursor-pointer gap-3 rounded-control border border-border bg-surface p-4 focus-within:ring-2 focus-within:ring-focus" key={option.value}>

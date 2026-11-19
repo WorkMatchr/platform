@@ -89,9 +89,9 @@ Bij iedere functie geldt de kwaliteitsvraag:
 
 | Betekenis | Standaardterm |
 | --- | --- |
-| Persoon met vakkennis | Professional |
-| Organisatie die uitvoert | Dienstverlener |
-| Organisatie die een opdracht plaatst | Opdrachtgever, uitsluitend binnen opdrachtcontext |
+| Persoon of partij die expertise aanbiedt | Professional |
+| Partij die opdrachten plaatst en professionals zoekt | Opdrachtgever |
+| Individueel inlogaccount | Gebruiker |
 | Algemene bedrijfscontext | Organisatie |
 | Wettelijk benoemde vakrol | Deskundige |
 | Organisatierol `MEMBER` | Medewerker |

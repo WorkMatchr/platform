@@ -9,7 +9,7 @@ const legacy = { ...catalogRow('service', { id: 'old', label: 'Bestaand speciali
   specialismLabel: 'Historisch', modes: ['HYBRID' as const] }
 const initial: Offering = { profileId: 'profile', version: 3, editSectors: true, editServices: true,
   sectors: [sector], services: [], specialisms: [], rows: [catalogRow('sector', sector), legacy] }
-describe('gecombineerd dienstverlenersprofiel', () => {
+describe('gecombineerd professionele profiel', () => {
   it('biedt één opslagactie en bewaart een geselecteerd historisch specialisme bij ontbrekende catalogi', () => {
     const html = renderToStaticMarkup(<ProviderOfferingForm initial={initial} save={vi.fn()} />)
     expect(html.match(/type="submit"/g)).toHaveLength(1)

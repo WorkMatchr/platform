@@ -11,6 +11,7 @@ vi.mock('@/app/platformbeheer/test-account-actions', () => ({
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/platformbeheer',
+  useSearchParams: () => new URLSearchParams(),
 }))
 
 import { PlatformAdminShell } from './platform-admin-shell'
@@ -38,8 +39,18 @@ describe('platformbeheershell', () => {
     expect(html).toContain('Beveiliging')
     expect(html).toContain('Testen als')
     expect(html).toContain('open=""')
-    expect(html).toContain('Dagelijks beheer')
-    expect(html).toContain('Financieel')
+    const chapters = [...html.matchAll(/<summary\b[^>]*><span>(.*?)<\/span>/g)]
+      .map((match) => match[1].replaceAll('&amp;', '&'))
+    expect(chapters).toEqual([
+      'Dashboard',
+      'Opdrachtgevers & opdrachten',
+      'Professionals',
+      'Financiën',
+      'Academy',
+      'Wijzers & kennis',
+      'Platforminstellingen',
+      'Beveiliging & audit',
+    ])
     expect(html).not.toContain('>Gebruikers<')
     expect(html).not.toContain('Stel uw vraag')
     expect(html).not.toContain('Maak Uw organisatie aan')
@@ -70,7 +81,9 @@ describe('platformbeheershell', () => {
     expect(html).toContain('Audit')
     expect(html).not.toContain('Organisaties')
     expect(html).not.toContain('Gebruikers')
-    expect(html).not.toContain('Financieel')
+    expect(html).not.toContain('Financiën')
     expect(html).not.toContain('Kennisbeheer')
+    expect(html.match(/<summary\b/g)).toHaveLength(1)
+    expect(html).toContain('href="/platformbeheer/auditor"')
   })
 })

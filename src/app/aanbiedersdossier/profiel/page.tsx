@@ -48,7 +48,7 @@ export default async function ProviderProfilePage() {
 
   return <>
     <ProviderPageHeader
-      title="Uw dienstverlenersprofiel"
+      title="Uw professionele profiel"
       description="Presenteer uw organisatie gestructureerd binnen een geldige opdrachtrelatie. Beschikbaarheid en planning bespreekt u pas bij een concrete reactie."
       readOnly={!editable}
       readOnlyMessage={readOnlyMessage}

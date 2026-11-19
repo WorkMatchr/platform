@@ -48,7 +48,7 @@ export default async function MarketplaceAdminPage() {
           <h2 className="text-lg font-semibold">Gratis credits toekennen</h2>
           <form action={grantMarketplaceCreditsAction} className="mt-5 grid gap-4">
             <label className="grid gap-2 font-semibold">
-              Dienstverlener
+              Professional
               <select name="providerOrganizationId" required className={selectClassName}>
                 <option value="">Kies een organisatie</option>
                 {dashboard.providerOrganizations.map((organization) => (
@@ -66,7 +66,7 @@ export default async function MarketplaceAdminPage() {
           <h2 className="text-lg font-semibold">Creditcorrectie</h2>
           <form action={correctMarketplaceCreditsAction} className="mt-5 grid gap-4">
             <label className="grid gap-2 font-semibold">
-              Dienstverlener
+              Professional
               <select name="providerOrganizationId" required className={selectClassName}>
                 <option value="">Kies een organisatie</option>
                 {dashboard.providerOrganizations.map((organization) => (
@@ -99,7 +99,7 @@ export default async function MarketplaceAdminPage() {
             <p className="mt-2 text-sm text-text-secondary">Kwaliteitsinschatting: {presentMatchConfidence(run.confidenceLevel)}</p>
             <form action={applyMarketplaceMatchInterventionAction} className="mt-5 grid gap-4">
               <fieldset className="grid gap-3">
-                <legend className="font-semibold">Kies maximaal {run.assignment.maxSelections} geschikte dienstverleners</legend>
+                <legend className="font-semibold">Kies maximaal {run.assignment.maxSelections} geschikte professionals</legend>
                 {run.candidates.map((candidate) => (
                   <label key={candidate.id} className="flex items-start gap-3">
                     <input type="checkbox" name="candidateIds" value={candidate.id} defaultChecked={candidate.status === 'SELECTED'} className="mt-1" />
