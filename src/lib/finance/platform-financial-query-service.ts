@@ -165,7 +165,11 @@ export async function listPlatformDiscountCodes(actorUserId: string, filters: { 
   const usage = data.items.length ? await prisma.discountRedemption.groupBy({
     by: ['discountCodeId', 'status'], where: { discountCodeId: { in: data.items.map(item => item.id) } }, _count: true,
   }) : []
+  const pilotUsage = data.items.length ? await prisma.learningPilotAssignment.groupBy({
+    by: ['discountCodeId'], where: { discountCodeId: { in: data.items.map(item => item.id) }, redeemedAt: { not: null } }, _count: true,
+  }) : []
   return { ...data, items: data.items.map(item => ({ ...item, usage: {
+    academyRedeemed: pilotUsage.find(row => row.discountCodeId === item.id)?._count ?? 0,
     reserved: usage.find(row => row.discountCodeId === item.id && row.status === 'RESERVED')?._count ?? 0,
     applied: usage.find(row => row.discountCodeId === item.id && row.status === 'APPLIED')?._count ?? 0,
     released: usage.find(row => row.discountCodeId === item.id && row.status === 'RELEASED')?._count ?? 0,

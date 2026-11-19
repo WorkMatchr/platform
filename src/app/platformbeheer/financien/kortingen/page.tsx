@@ -31,9 +31,9 @@ export default async function PlatformDiscountCodesPage({ searchParams }: { sear
             <div><dt className="text-text-secondary">Eenmalig per organisatie</dt><dd>{item.oncePerOrganization ? 'Ja' : 'Nee'}</dd></div>
             <div><dt className="text-text-secondary">Alleen nieuwe klanten</dt><dd>{item.newCustomersOnly ? 'Ja' : 'Nee'}</dd></div>
             <div><dt className="text-text-secondary">Pakketten</dt><dd>{item.applicablePackageSkus.length ? item.applicablePackageSkus.map(describeDiscountPackage).join(', ') : 'Geen pakketbeperking vastgelegd'}</dd></div>
-            <div><dt className="text-text-secondary">Gebruik</dt><dd>{item.usage.applied} toegepast · {item.usage.reserved} gereserveerd · {item.usage.released} vrijgegeven</dd></div>
+            <div><dt className="text-text-secondary">Creditgebruik</dt><dd>{item.usage.applied} toegepast · {item.usage.reserved} gereserveerd · {item.usage.released} vrijgegeven</dd></div>
           </dl>
-          {item._count.pilotAssignments ? <p className="mt-3 text-sm text-text-secondary">Persoonlijk toegewezen Academy-code. Cursustoegang en commerciële vrijgave worden afzonderlijk in Academy bepaald.</p> : null}
+          {item._count.pilotAssignments ? <p className="mt-3 text-sm text-text-secondary">{item._count.pilotAssignments} persoonlijke Academy-toewijzingen · {item.usage.academyRedeemed} ingewisseld. Cursustoegang en commerciële vrijgave worden afzonderlijk in Academy bepaald.</p> : null}
           <details className="mt-4 text-sm"><summary className="cursor-pointer font-semibold">Aankoopregistraties ({item._count.purchases})</summary>
             {!item.purchases.length ? <p className="mt-2">Geen gekoppelde aankopen.</p> : <><p className="mt-2 text-text-secondary">De laatste vijf gekoppelde aankopen; bestaande registraties blijven behouden.</p><ul className="mt-2 space-y-2">{item.purchases.map(purchase => <li key={purchase.id}><Link className="text-brand-primary underline" href={`/platformbeheer/financien/betalingen/${purchase.id}`}>{date(purchase.createdAt)} · {formatEuro(purchase.amountInclVatCents)} · {financialPurchaseStatusLabels[purchase.status]}</Link></li>)}</ul></>}
           </details>

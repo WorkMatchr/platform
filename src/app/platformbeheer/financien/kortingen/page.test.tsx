@@ -22,3 +22,11 @@ it('toont bestaande voorwaarden, gescheiden gebruik en de echte aankooproute', a
   for (const text of ['SYNTHETISCH-ONLY', '12,34% korting', 'Geblokkeerd', '25 credits', '2 toegepast', '1 gereserveerd', '3 vrijgegeven', '/platformbeheer/financien/betalingen/purchase-id']) expect(html).toContain(text)
   expect(html).not.toContain('formAction')
 })
+
+it('presenteert Academy-gebruik zonder een creditinwisseling te suggereren', async () => {
+  list.mockResolvedValue({ total: 1, page: 1, pageCount: 1, items: [{ id: 'pilot', code: 'PILOT-SYNTHETISCH', status: 'BLOCKED', percentageBps: 9900, fixedAmountCents: null, bonusCredits: 0, validFrom: new Date('2026-11-01'), validUntil: null, maximumUses: 1, oncePerOrganization: false, newCustomersOnly: false, applicablePackageSkus: ['ACADEMY_PAID_PILOT'], minimumAmountCents: null, usage: { reserved: 0, applied: 0, released: 0, academyRedeemed: 1 }, _count: { purchases: 0, pilotAssignments: 1 }, purchases: [] }] })
+  const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }))
+  expect(html).toContain('1 persoonlijke Academy-toewijzingen · 1 ingewisseld')
+  expect(html).toContain('Creditgebruik'); expect(html).toContain('0 toegepast')
+  expect(html).toContain('commerciële vrijgave worden afzonderlijk in Academy bepaald')
+})

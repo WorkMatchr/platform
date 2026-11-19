@@ -1,10 +1,10 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 const authorize = vi.hoisted(() => vi.fn())
-const prisma = vi.hoisted(() => ({ discountCode: { count: vi.fn(), findMany: vi.fn() }, discountRedemption: { groupBy: vi.fn() } }))
+const prisma = vi.hoisted(() => ({ discountCode: { count: vi.fn(), findMany: vi.fn() }, discountRedemption: { groupBy: vi.fn() }, learningPilotAssignment: { groupBy: vi.fn() } }))
 vi.mock('@/lib/prisma', () => ({ getPrisma: () => prisma }))
 vi.mock('@/lib/platform-admin/platform-admin-authorization', () => ({ getPlatformAdministratorContext: authorize }))
 import { listPlatformDiscountCodes } from './platform-financial-query-service'
-beforeEach(() => { vi.resetAllMocks(); authorize.mockResolvedValue({}); prisma.discountCode.count.mockResolvedValue(0); prisma.discountCode.findMany.mockResolvedValue([]) })
+beforeEach(() => { vi.resetAllMocks(); authorize.mockResolvedValue({}); prisma.learningPilotAssignment.groupBy.mockResolvedValue([]); prisma.discountCode.count.mockResolvedValue(0); prisma.discountCode.findMany.mockResolvedValue([]) })
 it('weigert onbevoegde inzage vóór enige kortingsquery', async () => {
   authorize.mockRejectedValue(new Error('ACCESS_DENIED'))
   await expect(listPlatformDiscountCodes('outsider')).rejects.toThrow('ACCESS_DENIED')
@@ -24,4 +24,12 @@ it('behoudt gegevens en scheidt reservering, toepassing en vrijgave', async () =
 it('toont een lege toestand zonder fictieve codes of gebruiksquery', async () => {
   expect(await listPlatformDiscountCodes('admin', { page: 999 })).toEqual({ page: 1, pageCount: 1, total: 0, items: [] })
   expect(prisma.discountRedemption.groupBy).not.toHaveBeenCalled()
+})
+
+it('telt ingewisselde Academy-toewijzingen afzonderlijk van creditgebruik', async () => {
+  prisma.discountCode.count.mockResolvedValue(1); prisma.discountCode.findMany.mockResolvedValue([{ id: 'pilot' }])
+  prisma.discountRedemption.groupBy.mockResolvedValue([])
+  prisma.learningPilotAssignment.groupBy.mockResolvedValue([{ discountCodeId: 'pilot', _count: 2 }])
+  expect((await listPlatformDiscountCodes('admin')).items[0].usage).toEqual({ academyRedeemed: 2, applied: 0, reserved: 0, released: 0 })
+  expect(prisma.learningPilotAssignment.groupBy).toHaveBeenCalledWith({ by: ['discountCodeId'], where: { discountCodeId: { in: ['pilot'] }, redeemedAt: { not: null } }, _count: true })
 })

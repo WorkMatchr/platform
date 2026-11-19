@@ -210,3 +210,58 @@ Bewijs: `.local-storage/platformbeheer-v2-discounts` in de d2d-worktree, met uni
 - `src/lib/platform-admin/platform-admin-navigation-v02.test.ts`
 
 Technisch PASS voor de kortingsinzage als onderdeel van de bestaande Platformbeheer-release. Geen deployment uitgevoerd. P0 financieel onderhoud houdt voorrang: productieplanner/firewallherstel wacht op afzonderlijke toestemming. De lokale onderhoudsstatuscorrectie 055452154804ec0395496644292fbd93008bd3fc blijft apart bewaard en is niet stilzwijgend in deze navigatieaanvulling opgenomen.
+
+## Aanvullende opdracht: vindplaatsen, dekking en productiegegevens
+
+Volledige opdracht uit het aangeleverde bestand van 19 november 2026. Gericht aangevuld op het bovenstaande onderzoek; geen nieuw kortingsmodel of productiemutatie.
+
+### Actuele basis en classificatie
+
+Opnieuw read-only bevestigd: `www.workmatchr.nl` wijst naar READY-deployment `dpl_9MTDgBvZuivQ4hm3tCC8PhCQEYQv`, broncommit `c5a5e21b73b14453211ba2b1362fe7e4e8c110a6`. De lokale navigatieaanvulling `c591fcf` staat niet live. Git-historie van de relevante kortingsbestanden en beheerroute is gecontroleerd, inclusief de oorspronkelijke navigatiecorrectie en geïntegreerde Academy-basis.
+
+| Functionaliteit | Werkelijk aangetroffen / vindplaats | Classificatie |
+| --- | --- | --- |
+| Percentage, vast bedrag of bonuscredits; geldigheid; totaalmaximum; eenmaal per organisatie; nieuwe klanten; pakketbeperking; minimumbedrag | `DiscountCode`, `discount-code-service.ts`; F3–F9-commit `262603341785994fe5130cf87ccffd4b64f8adfc` en migratie `20260809100000_add_financial_chain_f3_f9` | Bestaand datamodel en services; geen algemene aanmaak-/wijzigpagina of publieke beheer-API gevonden op de livebasis |
+| Creditaankoop met code | `financial-purchase-service.ts` (resolveDiscount), `financial-contract.ts`, credit-purchase-checkout; `DiscountRedemption` met RESERVED/APPLIED/RELEASED en immutable FinancialPurchase-snapshot | Bestaande toepassing in aankoopketen, inclusief limieten en autorisatie; niet opnieuw gebouwd |
+| Pakketkorting en Pro-voordeel | `financial-contract.ts`: pakketstaffels en 10% Pro-voordeel op credits; `pro-entitlement-service.ts` controleert de betaalde periode | Bestaande prijsregels; afzonderlijk van kortingscodebeheer, ongewijzigd |
+| Kortingscode op de Pro-abonnementsprijs | Geen koppeling in de bestaande subscription-service of beheerroute aangetroffen | Niet als gebouwde functionaliteit presenteren; niet implementeren binnen deze herstelopdracht |
+| Persoonlijke Academy-pilotcode | `academy-pilot-service.ts`, `academy-paid-price.ts`, `academy-paid-checkout.ts`, `LearningPilotAssignment` | Gebouwd met aparte runtime-, doelgroep-, tijd- en pilotvoorwaarden; commerciële toegang blijft gesloten |
+| Persoonlijke codevoorbereiding in cursusbeheer | `/platformbeheer/academy/cursussen/[versionId]`, `personal-discount.ts`, `CourseDiscountForm`; commit `8d462ed12cac9f748ec5f0dba09056e41f1b084c` | Bestaande beheeractie, bewust alleen bij learning runtime en geschikte beheercursus; WL-001/002/003 uitgesloten. `requireAuthor` controleert eveneens runtime en operatorrechten. Geen defecte menu-autorisatie; niet losmaken van deze gates |
+| Algemene Academy-account-, organisatie-, alumni- en actieprijsregels | `academy-pricing-policy.ts` bevat types, validatie, selectie en tests; commit `b742045`; de vaste betaalde pilot gebruikt de prijsfunctie | Dit bewijst geen compleet campagnebeheer. Geen algemene persistente promotietabel of bijbehorende beheerroute aangetroffen op livebasis; niet als werkende algemene module claimen |
+| Kortingen onder Financiën | Nieuwe uitsluitend lezende route `/platformbeheer/financien/kortingen`, lokaal aangesloten op bestaande tabellen | Lokaal gerealiseerd, nog niet gedeployd; acht hoofdonderdelen behouden. Prijzen & bedrijfsregels blijft afzonderlijk |
+
+Bevoegde rol: actuele actieve gebruiker met platformrol ADMIN en actieve OWNER/ADMIN-lidmaatschapsrol bij de actieve WorkMatchr-platformorganisatie. MEMBER/auditor is niet bevoegd voor deze operationele kortinginzage. De bestaande mutatieservices toetsen hun eigen server-side platformgrens; deze aanvulling wijzigt of verruimt die niet. Actoridentiteit komt voor de nieuwe pagina uit de sessie, niet uit een formulier/query.
+
+### Productiegegevens — uitsluitend aantallen
+
+Neon-productie, `billowing-term-15867762` / `br-odd-smoke-agf0wj9j` / `neondb`, controle 19 november 2026 20:22 UTC. Transactie expliciet READ ONLY. Geen codes, gebruikersidentiteiten of financiële referenties opgehaald.
+
+- DiscountCode: 0 records.
+- DiscountRedemption: 0 records.
+- FinancialPurchase met codeverwijzing of codekorting: 0 records.
+- LearningPilotAssignment: 0 toewijzingen, 0 inwisselingen.
+- Afzonderlijke beperkte controle: 0 aankopen en 0 facturen met positieve pakket-, Pro- of codekorting. Dit zegt niet dat de overige financiële tabellen leeg zijn.
+- Geen promotie-/campagnetabellen aangetroffen; de bestaande kortings-tabellen zijn DiscountCode en DiscountRedemption.
+
+Een leeg productieoverzicht na uitrol is daardoor de correcte toestand. Geen verdwenen kortingsboekingen aangetoond en geen fictieve voorbeelden toegevoegd aan productie. Bestaande financiële historie is uitsluitend gelezen.
+
+### Aanvullende minimale weergavecorrectie
+
+Creditgebruik en Academy-inwisselingen worden niet in dezelfde tabel geregistreerd. De lokale leesquery telt nu ingewisselde `LearningPilotAssignment`-regels afzonderlijk van `DiscountRedemption`. De pagina labelt creditgebruik expliciet en toont bij persoonlijke Academy-codes de aantallen toewijzingen en inwisselingen. Geen financiële services, bedragen, statusovergangen of opgeslagen voorwaarden gewijzigd.
+
+Gewijzigd sinds c591fcf: dit dossier, `platform-financial-query-service.ts`, `platform-discount-query.test.ts`, `financien/kortingen/page.tsx` en `page.test.tsx`.
+
+### Wat nog ontbreekt — begrensd voorstel, niet uitgevoerd
+
+Een algemene schermbediening voor code aanmaken en status veranderen is niet teruggevonden. Er zijn daarom geen schijnknoppen toegevoegd. Indien de Product Owner deze bediening afzonderlijk wil laten aansluiten, is het voorstel uitsluitend: sessiegebonden serveracties naar de bestaande `createDiscountCode`/`setDiscountCodeStatus`, bestaande schemavalidatie en audit hergebruiken, reden en bevestiging bij statuswijziging, herhaalde/concurrente verzoeken gericht testen, Academy-codes achter hun bestaande vrijgavegates houden. Geen nieuwe campagne-entiteit, Pro-prijsregeling, migration, retroactieve korting of bewerking van historische aankoopvoorwaarden. Voor die ontbrekende algemene bewerkbediening ligt nog geen technische vrijgaveclaim voor.
+
+### Definitieve validatie en vrijgavevoorstel
+
+- 164/164 gerichte korting-, beheer-, navigatie-, financiële preview- en Academy-prijsbeleidtests PASS in 26 bestanden.
+- Aanvullend 17/17 Pro-financiële en Academy-pilotprijstests PASS in twee andere bestanden: totaal 181 unieke tests in 28 bestanden, zonder dubbeltelling van eerdere rondes.
+- Lint PASS, nul fouten en vier bestaande authenticatiewaarschuwingen.
+- Productiebuild PASS, Next.js 16.4.5 inclusief TypeScript, 80,63 seconden; synthetische onbereikbare database, publieke origins en gesloten Academy.
+- 6/6 browser-/PostgreSQL 18-controles PASS: bevoegde lege/gevulde inzage, navigatie, mobiel/toetsenbord, anonieme toegang, onbevoegde HTML/RSC-toegang en ongewijzigde registraties. Alle 105 migraties toegepast op de geïsoleerde synthetische database; testcontainer na afloop gecontroleerd verwijderd. Bewijs en screenshots: `.local-storage/academy-students-5e1245bbf1714f899e94e48dfc2c077b` in de integratiewerkmap. Test-/buildlogs: `.local-storage/platformbeheer-v2-discounts` in de d2d-worktree.
+- Academy-beheercode, cursusversies, Marketplace-verwerkingscode, credits, betaal-/abonnementsservices, prijzen en 105 migraties zijn ongewijzigd door deze kortingsaanvulling. Het eerdere integratiebewijs wordt daarvoor hergebruikt.
+
+Vrijgavevoorstel: houd deze aanvulling op `codex/platformbeheer-v2-release`. Na afzonderlijke afhandeling van het P0 financiële onderhoud en expliciet Product Owner-akkoord maximaal één afgeschermde deployment van de definitieve commit met `--prod --skip-domain`, publieke origins, bestaande geldige binding/configuratie, Academy-beheerflags en `LEARNING_RUNTIME_ENABLED=false`. Behoud de huidige livealias en alle planner-/firewallinstellingen; geen migrations of data-seed. Daarna read-only controle op SHA/READY/database en bevoegd kortingsscherm, gevolgd door een afzonderlijk promotiebesluit. Deze opdracht verleent geen productie-uitvoeringsakkoord.
