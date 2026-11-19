@@ -143,3 +143,31 @@ export async function listPlatformFinancialRefunds(actorUserId: string, filters:
   } satisfies Prisma.FinancialRefundSelect
   return paginated(filters.page, () => prisma.financialRefund.count({ where }), (skip) => prisma.financialRefund.findMany({ where, select, orderBy: [{ requestedAt: 'desc' }, { id: 'desc' }], skip, take: PAGE_SIZE }))
 }
+
+/** Existing discount data only; viewing this screen never creates or changes a code. */
+export async function listPlatformDiscountCodes(actorUserId: string, filters: { page?: number; code?: string } = {}) {
+  await getPlatformAdministratorContext(actorUserId)
+  const prisma = getPrisma()
+  const where: Prisma.DiscountCodeWhereInput = {
+    code: filters.code?.trim() ? { contains: filters.code.trim().slice(0, 40), mode: 'insensitive' } : undefined,
+  }
+  const data = await paginated(filters.page, () => prisma.discountCode.count({ where }), (skip) => prisma.discountCode.findMany({
+    where, skip, take: PAGE_SIZE, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    select: {
+      id: true, code: true, status: true, validFrom: true, validUntil: true, maximumUses: true,
+      oncePerOrganization: true, newCustomersOnly: true, applicablePackageSkus: true,
+      minimumAmountCents: true, percentageBps: true, fixedAmountCents: true, bonusCredits: true,
+      _count: { select: { purchases: true, pilotAssignments: true } },
+      purchases: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 5,
+        select: { id: true, createdAt: true, status: true, amountInclVatCents: true } },
+    },
+  }))
+  const usage = data.items.length ? await prisma.discountRedemption.groupBy({
+    by: ['discountCodeId', 'status'], where: { discountCodeId: { in: data.items.map(item => item.id) } }, _count: true,
+  }) : []
+  return { ...data, items: data.items.map(item => ({ ...item, usage: {
+    reserved: usage.find(row => row.discountCodeId === item.id && row.status === 'RESERVED')?._count ?? 0,
+    applied: usage.find(row => row.discountCodeId === item.id && row.status === 'APPLIED')?._count ?? 0,
+    released: usage.find(row => row.discountCodeId === item.id && row.status === 'RELEASED')?._count ?? 0,
+  } })) }
+}

@@ -154,3 +154,59 @@ Bewijs staat buiten Git in `.local-storage/platformbeheer-v2` van de WorkMatchr-
 - `src/lib/providers/provider-decision-profile-service.test.ts`
 - `src/lib/providers/provider-dossier-completeness.test.ts`
 - `src/lib/providers/provider-errors.ts`
+
+## Aanvulling: ontbrekende kortingen, 19 november 2026
+
+De Product Owner vroeg de eerder ontwikkelde kortingsfunctionaliteit vindbaar te maken via **Platformbeheer → Financiën → Kortingen en kortingscodes**. Dit hoort bij dezelfde Platformbeheer-correctie, niet bij een nieuwe module.
+
+### Oorzaak en bestaande functionaliteit
+
+Op productie-basis c5a5e21 én navigatiekandidaat 8763791 ontbraken zowel een algemene kortingsbeheerpagina als een menukoppeling. Dit verklaart de onzichtbaarheid ook voor een bevoegd account; er is geen aanwijzing dat een individuele accountinstelling de oorzaak was. Er is geen productieaccount gewijzigd of voor deze aanvulling uitgelezen.
+
+Wel aanwezig sinds de financiële F3–F9-implementatie: `DiscountCode`, `DiscountRedemption`, kortingsvoorwaarden in de aankoopvalidatie, immutable aankoopsnapshots, reserveren/toepassen/vrijgeven, en de services `createDiscountCode` en `setDiscountCodeStatus` met platformautorisatie en financiële auditregistratie. De checkout kan codes verwerken. De Academy heeft daarnaast een afzonderlijke persoonlijke-codevoorbereiding met eigen gesloten-vrijgavevoorwaarden. Die functionaliteit blijft intact en wordt hier niet geactiveerd.
+
+### Kleinste zichtbaarheidscorrectie
+
+- Bestaande acht hoofdonderdelen behouden; één extra sublink onder Financiën naar de nu aangesloten route `/platformbeheer/financien/kortingen`.
+- Uitsluitend lezend overzicht van werkelijk opgeslagen codes: type korting, status, geldigheid, minimum, gebruikslimiet, eenmaal per organisatie, nieuwe-klantvoorwaarde en pakketbeperkingen.
+- Gebruik apart als toegepast, gereserveerd en vrijgegeven; actieve status wordt niet als garantie van toepasbaarheid gepresenteerd.
+- Codefilter en bestaande paginering (25 codes); de laatste vijf gekoppelde aankopen verwijzen naar hun bestaande detailroute. Geen records verwijderd of vervangen.
+- Academy-toewijzingen worden herkenbaar weergegeven; geen commerciële Academy-gates gewijzigd.
+- Pagina én query vereisen actieve platformbeheerrechten. Bestaande mutatieservices blijven eveneens server-side beveiligd. Auditor/MEMBER krijgt geen kortingsmenu of gegevens, ook niet via een directe URL/RSC-response.
+- Er zijn bewust geen nieuwe aanmaak-, wijzig-, activatie- of verwijderknoppen toegevoegd. De herstelvraag betreft zichtbaarheid; bestaande kortingspercentages, prijzen, credits, betaalverwerking en mutatieservices zijn ongewijzigd. Dit is geen claim dat een algemene bewerkinterface voor kortingscodes al bestond.
+
+De eerdere verklaring over bytegelijke financiële applicatiecode geldt voor de oorspronkelijke integratie op 8763791. Deze aanvulling wijzigt alleen de financiële leesquery/presentatie en voegt de ontbrekende leesroute toe. Alle financiële verwerkingsservices, het datamodel, migraties, Academy-code en cursusgegevens blijven gelijk aan die integratie.
+
+### Gerichte acceptatie op deze aanvulling
+
+| Controle | Resultaat |
+| --- | --- |
+| Beheer-, navigatie-, korting- en financiële regressies | 109/109 PASS, 24 testbestanden |
+| Server-side weigering | Leesquery en pagina autoriseren vóór gegevensvrijgave; bestaande aanmaak- en statusservices weigeren vóór mutatie zonder actieve ADMIN/OWNER-platformidentiteit |
+| Productiebuild | PASS, Next.js 16.4.5, inclusief TypeScript, 257,06 seconden; publieke origins, synthetische onbereikbare database en gesloten Academy |
+| Lint | PASS, 0 fouten en 4 bestaande authenticatiewaarschuwingen; browserproef aanvullend gelint |
+| PostgreSQL/browser | 6/6 PASS op tijdelijke PostgreSQL 18 met alle 105 bestaande migraties |
+| Desktop, mobiel, toetsenbord | Echte menukoppeling, codefilter, twee niveaus en geen horizontale pagina-overflow bij 390 px; screenshots gecontroleerd |
+| Autorisatie in browser | Anonieme bezoeker naar login; actuele auditorrol krijgt geen codes in HTML/RSC en wordt doorverwezen |
+| Gegevensbehoud | Voor/na aantallen én rijhashes identiek voor DiscountCode, DiscountRedemption, FinancialPurchase, FinancialEvent en CreditTransaction; test bevat een bestaande code, reservering en gekoppelde aankoop |
+| Opruiming | Wegwerpdatabase/container na iedere poging gecontroleerd verwijderd; geen echte accounts of providers gebruikt |
+
+Twee voorlopige browserasserties zijn gecorrigeerd: Next.js kan een veilige doorverwijzing in een gestreamde HTTP 200-response leveren; daarnaast moet op de afgeronde clientdoorverwijzing worden gewacht. De definitieve proef controleert zowel ontbrekende gegevens als de daadwerkelijke eindbestemming. Hiervoor was geen applicatie- of autorisatiewijziging nodig. Geen van deze eerste pogingen is als PASS meegeteld.
+
+Bewijs: `.local-storage/platformbeheer-v2-discounts` in de d2d-worktree, met unit-/lint-/buildlogs. Definitieve browserresultaten en screenshots: `.local-storage/academy-students-f0cf71b9b6b34b3ea4105df1eb0846c6` in de lokale integratiewerkmap. Geen productiegegevens of secrets in Git.
+
+### Bestanden van deze aanvulling
+
+- `docs/platformbeheer-v2-release.md`
+- `scripts/acceptance/academy-students/run.py`
+- `scripts/acceptance/academy-students/platform-discounts.mjs`
+- `src/app/platformbeheer/financien/kortingen/page.tsx`
+- `src/app/platformbeheer/financien/kortingen/page.test.tsx`
+- `src/lib/finance/platform-financial-query-service.ts`
+- `src/lib/finance/platform-discount-query.test.ts`
+- `src/lib/finance/discount-code-presentation.ts`
+- `src/lib/finance/discount-code-authorization.test.ts`
+- `src/lib/platform-admin/platform-admin-navigation-v02.ts`
+- `src/lib/platform-admin/platform-admin-navigation-v02.test.ts`
+
+Technisch PASS voor de kortingsinzage als onderdeel van de bestaande Platformbeheer-release. Geen deployment uitgevoerd. P0 financieel onderhoud houdt voorrang: productieplanner/firewallherstel wacht op afzonderlijke toestemming. De lokale onderhoudsstatuscorrectie 055452154804ec0395496644292fbd93008bd3fc blijft apart bewaard en is niet stilzwijgend in deze navigatieaanvulling opgenomen.

@@ -62,3 +62,12 @@ it('preserves the accepted Academy labels and deep links after integration', () 
   ])
   expect(getPlatformAdminActiveItem('/platformbeheer/academy/certificaten/sjablonen', 'OWNER', 'id=existing-design')?.item.label).toBe('Deelnamesjablonen')
 })
+
+it('maakt bestaande kortingsgegevens vindbaar onder Financiën, uitsluitend voor beheerders', () => {
+  const href = '/platformbeheer/financien/kortingen'
+  for (const role of ['OWNER', 'ADMIN'] as const) {
+    expect(getPlatformAdminActiveItem(href, role)).toMatchObject({ chapter: { label: 'Financiën' }, item: { href, label: 'Kortingen en kortingscodes' } })
+  }
+  expect(getPlatformAdminActiveItem(href, 'MEMBER')).toBeUndefined()
+  expect(platformAdminChapters).toHaveLength(8)
+})

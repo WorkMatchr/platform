@@ -9,7 +9,9 @@ parser.add_argument('--management',action='store_true',help='Nieuwe cursus zonde
 parser.add_argument('--admin-repair',action='store_true',help='Gesloten Academy: drie conceptbundels en certificaatsjablonen.')
 parser.add_argument('--final-ux',action='store_true',help='Vraagbewerking, interne kwaliteitscontrole en bewijs van deelname op gesloten Academy.')
 parser.add_argument('--platform-navigation',action='store_true',help='Geintegreerde acht beheerhoofdstukken, autorisatie en gesloten Academy.')
+parser.add_argument('--platform-discounts',action='store_true',help='Bestaande kortingsgegevens en beheerautorisatie, zonder financiële mutaties.')
 args=parser.parse_args()
+if args.platform_discounts: args.admin_repair=True
 if args.platform_navigation: args.admin_repair=True
 if args.final_ux: args.admin_repair=True
 if args.paid_pilot: args.assigned_pilot=True
@@ -62,9 +64,10 @@ try:
  env['ACADEMY_STUDENT_PILOT_ENABLED']='true'
  if args.admin_repair:
   env.update(ACADEMY_ADMIN_REPAIR_TEST='1',ACADEMY_ADMIN_READ_ENABLED='true',ACADEMY_CERTIFICATE_DESIGN_ENABLED='true',ACADEMY_COURSE_DRAFT_ENABLED='true',LEARNING_RUNTIME_ENABLED='false')
-  run('admin-repair',vit+['--testTimeout','30000','src/lib/learning/academy-admin-repair.integration.test.ts'],p)
+  if not args.platform_discounts: run('admin-repair',vit+['--testTimeout','30000','src/lib/learning/academy-admin-repair.integration.test.ts'],p)
  if not args.management and not args.admin_repair:run('integration',vit+['--testTimeout','30000','src/lib/learning/academy-release03.integration.test.ts'],p)
 
+ if args.platform_discounts: run('platform-discounts-browser',['node','scripts/acceptance/academy-students/platform-discounts.mjs'],p)
  if args.platform_navigation: run('platform-navigation-browser',['node','scripts/acceptance/academy-students/platform-admin-navigation.mjs'],p)
  if args.final_ux: run('final-ux-browser',['node','scripts/acceptance/academy-students/final-ux.mjs'],p)
  env.update(NODE_ENV='production',BETTER_AUTH_URL='http://127.0.0.1',NEXT_PUBLIC_APP_URL='http://127.0.0.1')
