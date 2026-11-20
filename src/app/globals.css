@@ -2,18 +2,18 @@
 
 @theme inline {
   /* Tijdelijk: vervang brand-primary na oplevering van het definitieve logo. */
-  --color-brand-primary: #1479a6;
+  --color-brand-primary: #126faf;
   --color-brand-primary-hover: #0d5e80;
   --color-brand-primary-subtle: #e7f5fb;
-  --color-brand-dark: #0b2942;
-  --color-background: #f7fbfd;
+  --color-brand-dark: #102d4e;
+  --color-background: #f5f7fa;
   --color-surface: #ffffff;
   --color-surface-subtle: #eef7fb;
   --color-text-primary: #102a3e;
   --color-text-secondary: #496579;
   --color-text-on-dark: #ffffff;
   --color-text-on-dark-muted: #d6e9f3;
-  --color-border: #c8dce7;
+  --color-border: #dfe5ed;
   --color-focus: #005fcc;
   --color-success: #18794e;
   --color-warning: #8a5a00;
@@ -55,7 +55,7 @@ body {
 
 [data-workspace-theme='professional'],
 [data-workspace-theme='professional'] > [data-workspace-shell] {
-  background-color: #eaf7ee;
+  background-color: var(--color-background);
 }
 
 ::selection {

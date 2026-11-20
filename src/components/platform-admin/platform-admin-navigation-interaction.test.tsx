@@ -21,7 +21,7 @@ it('houdt Platforminstellingen en Financiën onafhankelijk en volgt daarna de ac
   route.pathname = '/platformbeheer/financien/betalingen'
   view.rerender(<PlatformAdminNavigationMenu membershipRole="ADMIN" />)
   expect(settings.open).toBe(false); expect(finance.open).toBe(true)
-  const link = screen.getByRole('link', {name: 'Betalingen'})
+  const link = screen.getByRole('link', {name: 'Betalingen en transacties'})
   expect(link.getAttribute('aria-current')).toBe('page')
   link.focus(); expect(document.activeElement).toBe(link)
 })

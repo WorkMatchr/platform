@@ -14,7 +14,7 @@ describe('inklapbare platformbeheernavigatie', () => {
     const html = renderToStaticMarkup(<PlatformAdminNavigationMenu membershipRole="ADMIN" />)
     const finance = html.match(/<details[\s\S]*?<\/details>/g)!.find(group => group.includes('open=""'))!
     expect(finance).toContain('aria-current="page"')
-    expect(finance).toContain('Betalingen')
+    expect(finance).toContain('Betalingen en transacties')
     expect(html.match(/open=""/g)).toHaveLength(1)
   })
 
@@ -30,7 +30,7 @@ describe('inklapbare platformbeheernavigatie', () => {
     const system = html.slice(systemStart)
     expect(system).toMatch(/^<details[^>]*open=""/)
     expect(system).toContain('aria-current="page"')
-    expect(system).toContain('Prijzen &amp; bedrijfsregels')
+    expect(system).toContain('Prijzen en bedrijfsregels')
     expect(html.match(/aria-current="page"/g)).toHaveLength(1)
   })
 
