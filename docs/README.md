@@ -1,5 +1,7 @@
 # Documentatie WorkMatchr
 
+- [Academy-kortingsbeheer: lokale integratie](academy-discount-integration.md)
+
 - [Kortingscodebeheer — historische vindplaats en begrensd hersteladvies](discount-management-recovery.md)
 
 - [Platformbeheer V2 — geïntegreerde correctierelease](platformbeheer-v2-release.md)

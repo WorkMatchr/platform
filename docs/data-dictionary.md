@@ -288,3 +288,12 @@ Nullable `ComplianceQuestionDefinition.visibilityCondition` bewaart versiegebond
 `providerDispatchVersion` onderscheidt onbekende historische dispatch (0) van het nieuwe intentieprotocol (1). `providerAttemptedAt` wordt eenmaal vastgelegd voor de providercall; `reconciliationRequired` houdt onbekende acceptatie zichtbaar. Een nieuwe poging volgt niet automatisch uit een fout. [Herstelcontract en migratievoorwaarden](p1-financial-integrity-repair.md).
 
 **Academy-versiebeheer.** `LearningAcademyImport` registreert de bundelhash per cursusversie. `LearningCertificateDesign` bewaart ontwerp en beoordelingsrevisie. `LearningCertificateDesignBinding` kiest een actief ontwerp per bereik. `LearningCertificate.designSnapshot` bewaart het uitgegeven ontwerp. De twee optionele toegangsdatums op `LearningEnrollment` blijven leeg voor historische inschrijvingen.
+
+
+## Academy-promoties (lokale integratie, niet op productie)
+
+Migratie `20261120170000_integrate_academy_promotions` voegt uitsluitend
+`LearningAcademyPriceVersion`, `LearningAcademyPromotion` en `LearningAcademyPromotionUse` toe.
+Gebruik is gekoppeld aan een bestaande `FinancialPurchase`, koper, cursusversie en eventuele
+inschrijving. Bestaande prijs- en gebruikssnapshots blijven onveranderlijk.
+Zie [migratie-impact en gesloten vrijgave](academy-discount-integration.md).

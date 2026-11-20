@@ -776,3 +776,12 @@ De scan en haar resultaten blijven immutable. Alleen de operationele velden van 
 Nullable `ComplianceQuestionDefinition.visibilityCondition` bewaart versiegebonden zichtbaarheid. Geen bestaande data gewijzigd; zie [F4](compliance-f4-expanded-guide.md).
 
 **Academy-beheer.** Een cursusversie heeft importbewijzen. Een sjabloonversie verwijst naar de aanmaker en eventuele beoordelaar en kan aan een cursus of de algemene standaard zijn gekoppeld. Het uitgegeven certificaat bewaart zijn eigen ontwerpsnapshot. Zie [Academy Release 03](release-v3/app-final/academy-release-03.md).
+
+
+## Academy-promoties (lokale integratie, niet op productie)
+
+Migratie `20261120170000_integrate_academy_promotions` voegt uitsluitend
+`LearningAcademyPriceVersion`, `LearningAcademyPromotion` en `LearningAcademyPromotionUse` toe.
+Gebruik is gekoppeld aan een bestaande `FinancialPurchase`, koper, cursusversie en eventuele
+inschrijving. Bestaande prijs- en gebruikssnapshots blijven onveranderlijk.
+Zie [migratie-impact en gesloten vrijgave](academy-discount-integration.md).

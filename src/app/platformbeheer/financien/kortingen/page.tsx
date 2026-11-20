@@ -17,6 +17,7 @@ export default async function PlatformDiscountCodesPage({ searchParams }: { sear
   const data = await listPlatformDiscountCodes(administrator.id, { page: parsePage(singleParam(params, 'page')), code })
   return <>
     <AdminPageHeader title="Kortingen en kortingscodes" description="Bestaande kortingscodes, voorwaarden en gebruik. Dit overzicht wijzigt geen codes, prijzen of betalingen." />
+    <p><Link className="underline" href="/platformbeheer/academy/prijzen">Academy-kortingen beheren</Link></p>
     <FilterForm><FilterField name="code" label="Zoeken op kortingscode" defaultValue={code} /></FilterForm>
     <AdminSection title={`${data.total} kortingscodes`} description="Een actieve status betekent niet automatisch dat een code toepasbaar is: geldigheid, gebruikslimieten en aankoopvoorwaarden blijven gelden. Tijden zijn Nederlandse tijd.">
       {!data.items.length ? <EmptyState>Geen kortingscodes gevonden met deze filters.</EmptyState> : <div className="grid gap-4 xl:grid-cols-2">

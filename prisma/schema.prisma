@@ -1280,6 +1280,10 @@ enum KnowledgeAuditEventType {
 }
 
 model User {
+  academyPriceVersions LearningAcademyPriceVersion[] @relation("AcademyPriceCreator")
+  academyPromotionsCreated LearningAcademyPromotion[] @relation("AcademyPromotionCreator")
+  academyPromotionsTargeted LearningAcademyPromotion[] @relation("AcademyPromotionTarget")
+  academyPromotionUses LearningAcademyPromotionUse[] @relation("AcademyPromotionBuyer")
   pilotAssignments LearningPilotAssignment[]
   assignmentEmailEnabled Boolean @default(true)
   simpleAdviceIntakeRevisions IntakeSimpleAdviceRevision[]
@@ -1504,6 +1508,7 @@ model TwoFactor {
 }
 
 model Organization {
+  academyPromotions LearningAcademyPromotion[]
   id                           String                          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name                         String
   tradeName                    String?
@@ -4053,6 +4058,7 @@ model CreditTransaction {
 }
 
 model FinancialPurchase {
+  academyPromotionUse LearningAcademyPromotionUse?
   id                               String                                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId                   String?                                        @db.Uuid
   createdByUserId                  String                                        @db.Uuid
@@ -5896,6 +5902,7 @@ model LearningProfile {
 }
 
 model LearningCourse {
+  academyPriceVersions LearningAcademyPriceVersion[]
   id          String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug        String                  @unique @db.VarChar(120)
   code        String                  @unique @db.VarChar(40)
@@ -5913,6 +5920,7 @@ model LearningCourse {
 }
 
 model LearningCourseVersion {
+  academyPromotionUses LearningAcademyPromotionUse[]
   pilotAssignments LearningPilotAssignment[]
   id             String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   courseId       String                      @db.Uuid
@@ -6009,6 +6017,7 @@ model LearningQuestionOption {
 }
 
 model LearningEnrollment {
+  academyPromotionUse LearningAcademyPromotionUse?
   pilotAssignment LearningPilotAssignment?
   accessRevokedAt DateTime? @db.Timestamptz(3)
   accessExpiresAt DateTime? @db.Timestamptz(3)
@@ -6477,4 +6486,78 @@ model LearningCertificateDesignBinding {
   designId String @db.Uuid
   design LearningCertificateDesign @relation(fields:[designId], references:[id], onDelete:Restrict, onUpdate:NoAction)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model LearningAcademyPriceVersion {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scopeKey String @db.VarChar(40)
+  courseId String? @db.Uuid
+  revision Int
+  individualCents Int
+  fiveCents Int
+  followUpIndividualCents Int
+  followUpFiveCents Int
+  vatRateBps Int
+  vatTreatment String @db.VarChar(20)
+  taxStatus String @db.VarChar(30)
+  taxReference String @db.VarChar(500)
+  createdByUserId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  course LearningCourse? @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  creator User @relation("AcademyPriceCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  uses LearningAcademyPromotionUse[]
+  @@unique([scopeKey, revision])
+  @@index([courseId, revision])
+}
+
+model LearningAcademyPromotion {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  revision Int @default(1)
+  kind String @db.VarChar(20)
+  label String @db.VarChar(120)
+  code String? @unique @db.VarChar(40)
+  userId String? @db.Uuid
+  organizationId String? @db.Uuid
+  percentage Int
+  courseIds String[] @db.Uuid
+  active Boolean @default(true)
+  validFrom DateTime? @db.Timestamptz(3)
+  validUntil DateTime? @db.Timestamptz(3)
+  maximumUses Int?
+  maximumPerAccount Int?
+  quantity Int?
+  creationKey String @db.Uuid
+  creationFingerprint String @db.Char(64)
+  createdByUserId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  creator User @relation("AcademyPromotionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  user User? @relation("AcademyPromotionTarget", fields: [userId], references: [id], onDelete: Restrict)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  uses LearningAcademyPromotionUse[]
+  @@unique([createdByUserId, creationKey])
+  @@index([kind, active])
+}
+
+model LearningAcademyPromotionUse {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  promotionId String @db.Uuid
+  purchaseId String @unique @db.Uuid
+  courseVersionId String @db.Uuid
+  priceVersionId String? @db.Uuid
+  pricingSnapshot Json @db.JsonB
+  enrollmentId String? @unique @db.Uuid
+  buyerUserId String @db.Uuid
+  status String @default("RESERVED") @db.VarChar(20)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  committedAt DateTime? @db.Timestamptz(3)
+  releasedAt DateTime? @db.Timestamptz(3)
+  promotion LearningAcademyPromotion @relation(fields: [promotionId], references: [id], onDelete: Restrict)
+  purchase FinancialPurchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  courseVersion LearningCourseVersion @relation(fields: [courseVersionId], references: [id], onDelete: Restrict)
+  priceVersion LearningAcademyPriceVersion? @relation(fields: [priceVersionId], references: [id], onDelete: Restrict)
+  enrollment LearningEnrollment? @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  buyer User @relation("AcademyPromotionBuyer", fields: [buyerUserId], references: [id], onDelete: Restrict)
+  @@index([promotionId, status])
+  @@index([promotionId, buyerUserId, status])
 }

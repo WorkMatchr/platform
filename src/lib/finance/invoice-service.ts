@@ -134,7 +134,8 @@ export async function issueInvoiceForPaidPurchase(
     where: { id: purchaseId },
     include: { creditedTransaction: { select: { createdAt: true } } },
   })
-  if (!stored || stored.status !== 'PAID' || !stored.molliePaymentId) throw new Error('PAID_PURCHASE_REQUIRED')
+  const freeAcademyPromotion = stored?.kind === 'ACADEMY_COURSE' && stored.amountInclVatCents === 0 && stored.discountCodeSnapshot && typeof stored.discountCodeSnapshot === 'object' && !Array.isArray(stored.discountCodeSnapshot) && stored.discountCodeSnapshot.integration === 'ACADEMY_PROMOTION_V1'
+  if (!stored || stored.status !== 'PAID' || (!stored.molliePaymentId && !freeAcademyPromotion)) throw new Error('PAID_PURCHASE_REQUIRED')
   const paidAt = stored.paidAt
   if (!paidAt) throw new Error('INVOICE_V2_PAYMENT_DATE_REQUIRED')
   const assessment = stored.kind === 'ACADEMY_COURSE'

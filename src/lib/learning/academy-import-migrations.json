@@ -733,5 +733,12 @@
       "aee5ba22aa268822129aebefffd829ea6f897fe5a57b1c655b08faee9ab18435",
       "079b796ac4a9cdd2bc006c4b992f8b76c9fc644d3f348cdb343dee0f99459483"
     ]
+  },
+  {
+    "name": "20261120170000_integrate_academy_promotions",
+    "checksums": [
+      "ae691ac8ee4a387214c66eea9cde612439deff20442169101c7684855a387407",
+      "500e1b7c727e7f4074bb63313295cffbcf4729b7bd4e61b8d7d6e2462ece29fc"
+    ]
   }
 ]

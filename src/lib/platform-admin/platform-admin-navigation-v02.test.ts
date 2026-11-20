@@ -57,6 +57,7 @@ it.each([
 it('preserves the accepted Academy labels and deep links after integration', () => {
   expect(platformAdminChapters.find(chapter => chapter.label === 'Academy')?.items).toEqual([
     { href: '/platformbeheer/academy/cursussen', label: 'Cursussen & resultaten' },
+    { href: '/platformbeheer/academy/prijzen', label: 'Prijzen & kortingen' },
     { href: '/platformbeheer/academy/certificaten', label: 'Bewijs van deelname' },
     { href: '/platformbeheer/academy/certificaten/sjablonen', label: 'Deelnamesjablonen' },
   ])

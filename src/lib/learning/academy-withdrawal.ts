@@ -1,4 +1,6 @@
 import 'server-only'
+import { isAcademyPromotionPurchase } from './academy-promotion-checkout'
+import { centsToMollieValue } from '@/lib/finance/mollie-gateway'
 import { z } from 'zod'
 import { requireMarketplacePlatformAdmin } from '@/lib/marketplace/marketplace-authorization'
 import { createMollieGateway, type MollieGateway } from '@/lib/finance/mollie-gateway'
@@ -33,21 +35,23 @@ export async function approveWithdrawal(actorUserId: string, purchaseId: string,
     const event = await tx.financialEvent.findUniqueOrThrow({ where: { idempotencyKey: withdrawalKey(purchaseId) } })
     const purchase = await tx.financialPurchase.findFirstOrThrow({ where: {
       id: purchaseId, kind: 'ACADEMY_COURSE', organizationId: null, createdByUserId: event.actorUserId ?? '',
-      amountInclVatCents: 149, currency: 'EUR', credits: 0,
+      currency: 'EUR', credits: 0,
     }, include: { invoice: { include: { lines: true, vatSummaries: true } }, refunds: true } })
     const paymentId = purchase.molliePaymentId
-    if (!paymentId || !purchase.invoice || !purchase.discountCodeId) throw Error('ACADEMY_REFUND_SOURCE_REQUIRED')
+    const promotion = isAcademyPromotionPurchase(purchase)
+    if (!promotion && purchase.amountInclVatCents !== 149) throw Error('ACADEMY_REFUND_SOURCE_REQUIRED')
+    if (!paymentId || !purchase.invoice || (!promotion && !purchase.discountCodeId)) throw Error('ACADEMY_REFUND_SOURCE_REQUIRED')
     const known = purchase.refunds.find(r => r.academyWithdrawalEventId === event.id)
     if (known) return { refund: known, paymentId }
     if (purchase.status !== 'PAID' || purchase.refunds.length || purchase.invoice.molliePaymentId !== paymentId
-      || purchase.invoice.amountInclVatCents !== 149) throw Error('ACADEMY_REFUND_REVIEW_REQUIRED')
+      || purchase.invoice.amountInclVatCents !== purchase.amountInclVatCents) throw Error('ACADEMY_REFUND_REVIEW_REQUIRED')
     mirrorCreditNoteSnapshot(purchase.invoice)
-    const grant = await tx.learningPilotAssignment.findFirstOrThrow({ where: {
-      discountCodeId: purchase.discountCodeId, userId: purchase.createdByUserId, paidSlot: { not: null }, regularGrossCents: 14900,
+    const grant = promotion ? await tx.learningAcademyPromotionUse.findUniqueOrThrow({ where: { purchaseId } }) : await tx.learningPilotAssignment.findFirstOrThrow({ where: {
+      discountCodeId: purchase.discountCodeId!, userId: purchase.createdByUserId, paidSlot: { not: null }, regularGrossCents: 14900,
     } })
     const refund = await tx.financialRefund.create({ data: {
       purchaseId, academyWithdrawalEventId: event.id, approvedByUserId: actorUserId,
-      reason: 'Tijdige herroeping particuliere pilot gecontroleerd', amountCents: 149, credits: 0,
+      reason: 'Tijdige herroeping particuliere Academy-aankoop gecontroleerd', amountCents: purchase.amountInclVatCents, credits: 0,
       idempotencyKey: 'academy-refund:' + purchaseId,
     } })
     if (grant.enrollmentId) await tx.learningEnrollment.updateMany({ where: {
@@ -63,7 +67,7 @@ export async function approveWithdrawal(actorUserId: string, purchaseId: string,
   if (!refund.providerAttemptedAt) {
     const payment = await mollie.getPayment(paymentId)
     if (payment.id !== paymentId || payment.status !== 'paid' || payment.metadata.purchaseId !== purchaseId
-      || payment.metadata.organizationId || payment.amountValue !== '1.49' || payment.currency !== 'EUR'
+      || payment.metadata.organizationId || payment.amountValue !== centsToMollieValue(refund.amountCents) || payment.currency !== 'EUR'
       || [payment.amountRefunded, payment.amountChargedBack].some(amount => amount && (amount.currency !== 'EUR' || amount.value !== '0.00'))) {
       throw Error('ACADEMY_REFUND_PROVIDER_REVIEW_REQUIRED')
     }

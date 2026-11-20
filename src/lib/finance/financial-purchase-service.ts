@@ -1,4 +1,6 @@
 import 'server-only'
+import { isAcademyPromotionPurchase, finalizeAcademyPromotionTax, settleAcademyPromotionPurchase } from '@/lib/learning/academy-promotion-checkout'
+import { releaseAcademyPromotionUse } from '@/lib/learning/academy-pricing-store'
 
 import { PILOT_GROSS_CENTS, pilotQuote, pilotAssessment } from '@/lib/learning/academy-paid-price'
 import { settlePaidPilot } from '@/lib/learning/academy-paid-checkout'
@@ -390,7 +392,9 @@ export async function processMolliePayment(
         if (current.kind === 'ACADEMY_COURSE' && (!payment.paidAt || !Number.isFinite(Date.parse(payment.paidAt)))) throw Error('ACADEMY_VERIFIED_PAYMENT_DATE_REQUIRED')
         const paidAt = payment.paidAt ? new Date(payment.paidAt) : new Date()
         const terminalAt = new Date()
-        if (current.kind === 'ACADEMY_COURSE') {
+        if (isAcademyPromotionPurchase(current)) {
+          await finalizeAcademyPromotionTax(transaction, current, paidAt, terminalAt)
+        } else if (current.kind === 'ACADEMY_COURSE') {
           const { at, basis } = pilotAssessment(current, paidAt, terminalAt)
           const amounts = pilotQuote(PILOT_GROSS_CENTS, at)
           if (amounts.amountInclVatCents !== current.amountInclVatCents) throw Error('PILOT_GROSS_MISMATCH')
@@ -420,7 +424,7 @@ export async function processMolliePayment(
         })
       }
       const invoice = await issueInvoiceForPaidPurchase(transaction, current.id)
-      const status = current.kind === 'ACADEMY_COURSE' ? await settlePaidPilot(transaction,current,payment) : 'PAID' as const
+      const status = isAcademyPromotionPurchase(current) ? await settleAcademyPromotionPurchase(transaction, current, payment) : current.kind === 'ACADEMY_COURSE' ? await settlePaidPilot(transaction,current,payment) : 'PAID' as const
       return { purchaseId: current.id, kind: current.kind, status, invoiceId: invoice.id }
     }
     if (['failed', 'canceled', 'expired'].includes(payment.status)) {
@@ -430,6 +434,7 @@ export async function processMolliePayment(
         where: { purchaseId: current.id, status: 'RESERVED' },
         data: { status: 'RELEASED', releasedAt: new Date() },
       })
+      if (isAcademyPromotionPurchase(current)) await releaseAcademyPromotionUse(transaction, current.id)
       return { purchaseId: current.id, kind: current.kind, status, invoiceId: null }
     }
     await transaction.financialPurchase.update({ where: { id: current.id }, data: { status: 'PAYMENT_PENDING' } })
