@@ -1,3 +1,4 @@
+import { createDiscountCode, setDiscountCodeStatus } from '@/lib/finance/discount-code-service'
 import { approveWithdrawal, requestWithdrawal } from './academy-withdrawal'
 import { syncFinancialInvoiceToJortt } from '@/lib/finance/jortt-sync-service'
 import { randomUUID } from 'node:crypto'
@@ -156,6 +157,23 @@ describe.skipIf(process.env.ACADEMY_PROMOTIONS_DB_TEST !== '1')('Academy promoti
     const jortt={submitInvoice:vi.fn(async()=>({externalReference:randomUUID(),remoteInvoiceNumber:'SYNTHETIC'}))}
     await syncFinancialInvoiceToJortt(original.id,jortt);await syncFinancialInvoiceToJortt(notes[0].id,jortt)
     expect(jortt.submitInvoice).toHaveBeenLastCalledWith(expect.objectContaining({documentType:'CREDIT_NOTE',amountInclVatCents:-149,academyTaxTreatment:'NL_KOR'}),expect.any(String),expect.any(Object))
+  })
+
+  it('creates all credit discount types and preserves conditions through repeated audited status changes', async()=>{
+    for (const rule of [{percentageBps:1250},{fixedAmountCents:495},{bonusCredits:25}]) {
+      const code=await createDiscountCode({actorUserId:owner,code:'SYNTH-'+randomUUID().slice(0,8),validFrom:new Date(),maximumUses:3,oncePerOrganization:true,applicablePackageSkus:['CREDITS_25'],...rule})
+      for(const status of ['BLOCKED','ACTIVE','BLOCKED','ACTIVE'] as const) await setDiscountCodeStatus({actorUserId:owner,discountCodeId:code.id,status,reason:'Synthetische statusproef'})
+      await setDiscountCodeStatus({actorUserId:owner,discountCodeId:code.id,status:'ACTIVE',reason:'Herhaling'})
+      const saved=await db.discountCode.findUniqueOrThrow({where:{id:code.id}})
+      expect(saved).toMatchObject({...rule,maximumUses:3,oncePerOrganization:true,status:'ACTIVE'})
+      expect(await db.financialEvent.count({where:{eventType:'DISCOUNT_CODE_STATUS_CHANGED',metadata:{path:['discountCodeId'],equals:code.id}}})).toBe(4)
+    }
+  })
+  it('rejects tenant credit management without writing a code or status', async()=>{
+    await expect(createDiscountCode({actorUserId:outsider,code:'DENIED',validFrom:new Date(),percentageBps:100})).rejects.toThrow()
+    const code=await createDiscountCode({actorUserId:owner,code:'PROTECTED',validFrom:new Date(),percentageBps:100})
+    await expect(setDiscountCodeStatus({actorUserId:outsider,discountCodeId:code.id,status:'BLOCKED',reason:'Niet bevoegd'})).rejects.toThrow()
+    expect((await db.discountCode.findUniqueOrThrow({where:{id:code.id}})).status).toBe('ACTIVE')
   })
 
 })

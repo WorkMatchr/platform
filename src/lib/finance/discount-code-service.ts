@@ -1,4 +1,5 @@
 import 'server-only'
+import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 import { getPrisma } from '@/lib/prisma'
@@ -68,7 +69,9 @@ export async function setDiscountCodeStatus(input: {
 }) {
   return getPrisma().$transaction(async (transaction) => {
     await requireMarketplacePlatformAdmin(transaction, input.actorUserId)
+    await transaction.$queryRaw`SELECT id FROM "DiscountCode" WHERE id = ${input.discountCodeId}::uuid FOR UPDATE`
     const current = await transaction.discountCode.findUniqueOrThrow({ where: { id: input.discountCodeId } })
+    if (current.status === input.status) return current
     const updated = await transaction.discountCode.update({ where: { id: current.id }, data: { status: input.status } })
     await transaction.financialEvent.create({
       data: {
@@ -76,7 +79,7 @@ export async function setDiscountCodeStatus(input: {
         eventType: 'DISCOUNT_CODE_STATUS_CHANGED',
         result: 'SUCCEEDED',
         reason: input.reason.trim().slice(0, 500),
-        idempotencyKey: `discount-code-status:${current.id}:${current.status}:${input.status}`,
+        idempotencyKey: `discount-code-status:${current.id}:${randomUUID()}`,
         metadata: { discountCodeId: current.id, previousStatus: current.status, nextStatus: input.status },
       },
     })

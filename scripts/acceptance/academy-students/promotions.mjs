@@ -13,8 +13,8 @@ assert.equal(process.env.LEARNING_RUNTIME_ENABLED, 'false')
 const { chromium } = await import(pathToFileURL(process.env.ACADEMY_PLAYWRIGHT_PATH).href)
 const db = new Client({ connectionString: url.href }); await db.connect()
 const password = randomBytes(24).toString('hex'), admin = await createTestAdministrator(db, password)
-const base = 'http://127.0.0.1:3097', path = '/platformbeheer/academy/prijzen', results = [], artifacts = process.env.ACADEMY_TEST_ARTIFACTS
-let built=false;for(let i=0;i<1200;i++){try{await access('.next/BUILD_ID');built=true;break}catch{}await new Promise(ok=>setTimeout(ok,1000))};assert(built,'Production build must finish before browser acceptance')
+const base = 'http://127.0.0.1:3097', path = '/platformbeheer/financien/kortingen', results = [], artifacts = process.env.ACADEMY_TEST_ARTIFACTS
+let built=false;for(let i=0;i<1200;i++){try{await access('.next/BUILD_ID');await access('.next/server/preview-props.json');let locked=false;try{await access('.next/lock');locked=true}catch{}if(!locked){built=true;break}}catch{}await new Promise(ok=>setTimeout(ok,1000))};assert(built,'Production build must finish before browser acceptance')
 const log=openSync(artifacts+'/browser-server.log','a')
 const server = spawn(process.execPath, ['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3097'], { env: { ...process.env, NODE_ENV: 'production', BETTER_AUTH_URL: base, NEXT_PUBLIC_APP_URL: base, ACADEMY_STUDENT_PILOT_ENABLED: 'false' }, stdio: ['ignore',log,log], windowsHide: true })
 let browser
@@ -46,7 +46,7 @@ try {
     await page.getByRole('heading',{name:/Browser synthetische korting/}).waitFor()
     await page.reload()
     const article=page.locator('article').filter({hasText:code})
-    await article.locator('summary').click()
+    await article.getByText('Korting bekijken en aanpassen',{exact:true}).click()
     assert.equal(await article.getByLabel('Korting (%)',{exact:true}).inputValue(),'99')
     await page.screenshot({path:artifacts+'/promotions-desktop.png',fullPage:true})
   })
@@ -62,6 +62,42 @@ try {
     const saved=(await db.query('SELECT id,revision FROM "LearningAcademyPromotion" WHERE code=$1',[code])).rows[0]
     assert.equal(saved.revision,2)
     assert.equal((await db.query('SELECT count(*)::int n FROM "AdminActionLog" WHERE "entityId"=$1',[saved.id])).rows[0].n,2)
+  })
+
+  await check('Centraal creditbeheer: drie kortingsvormen en herhaalde statuswisselingen',async()=>{
+    for(const [kind,amount] of [['percentage','12,5'],['fixed','4,95'],['bonus','25']]) {
+      await page.goto(path+'?product=credits')
+      await page.getByText('Nieuwe creditkorting',{exact:true}).click()
+      const form=page.locator('form').filter({has:page.getByRole('button',{name:'Creditkorting aanmaken',exact:true})})
+      const creditCode='CREDIT-'+kind+'-'+randomUUID().slice(0,8)
+      await form.getByLabel('Creditkortingscode',{exact:true}).fill(creditCode)
+      await form.getByRole('combobox',{name:/Kortingsvorm/}).selectOption(kind)
+      await form.locator('[name=amount]').fill(amount)
+      await form.getByLabel('Geldig vanaf (Nederlandse tijd)',{exact:true}).fill('2026-11-01T12:00')
+      await form.getByLabel('Maximumgebruik',{exact:true}).fill('3')
+      await form.getByLabel('Eenmalig per organisatie',{exact:true}).check()
+      await form.getByRole('button',{name:'Creditkorting aanmaken',exact:true}).click()
+      const article=page.locator('article').filter({has:page.getByRole('heading',{name:creditCode.toUpperCase(),exact:true})})
+      await article.waitFor()
+      for(const label of ['Creditkorting deactiveren','Creditkorting activeren','Creditkorting deactiveren','Creditkorting activeren']) {
+        await article.getByLabel('Reden voor statuswijziging').fill('Synthetische browsercontrole')
+        await article.getByRole('button',{name:label,exact:true}).click()
+        await article.getByRole('button',{name:label==='Creditkorting activeren'?'Creditkorting deactiveren':'Creditkorting activeren',exact:true}).waitFor()
+      }
+      await page.reload();await article.waitFor()
+      await article.getByText('Gebruik en auditinformatie',{exact:true}).click()
+      assert.equal(await article.getByText(/Status creditkorting gewijzigd/).count(),4)
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1))
+    }
+    await page.screenshot({path:artifacts+'/central-credits-mobile.png',fullPage:true})
+    await page.goto(path+'?product=academy&q=NO-MATCH-SYNTHETIC')
+    await page.getByText('Er zijn geen kortingen gevonden.',{exact:true}).waitFor()
+    await page.goto(path+'?product=academy&q='+code)
+    await page.getByRole('heading',{name:/Gewijzigde browserkorting/}).waitFor()
+    assert.equal(await page.getByText('Nieuwe creditkorting',{exact:true}).count(),0)
+    await page.goto('/platformbeheer/academy/prijzen')
+    await page.getByRole('heading',{name:/Gewijzigde browserkorting/}).waitFor()
+    await page.goto(path)
   })
   await check('Auditor krijgt geen codes via HTML of React-serverrespons',async()=>{
     await db.query(`UPDATE "OrganizationMembership" SET role='MEMBER' WHERE "userId"=$1`,[admin.id])

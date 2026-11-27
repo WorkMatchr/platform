@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Anonieme HTTP-toegang geeft geen kortingsgegevens",
+    "status": "PASS"
+  },
+  {
+    "name": "Desktop: code aanmaken en heropenen",
+    "status": "PASS"
+  },
+  {
+    "name": "Mobiel: toegestane wijziging opslaan en heropenen",
+    "status": "PASS"
+  },
+  {
+    "name": "Centraal creditbeheer: drie kortingsvormen en herhaalde statuswisselingen",
+    "status": "PASS"
+  },
+  {
+    "name": "Auditor krijgt geen codes via HTML of React-serverrespons",
+    "status": "PASS"
+  },
+  {
+    "name": "Aangemaakte code blijft na autorisatieproef behouden",
+    "status": "PASS"
+  }
+]

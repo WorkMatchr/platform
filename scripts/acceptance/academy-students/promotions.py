@@ -34,10 +34,14 @@ try:
  run('baseline-105',mig+['--config',str(config)],p)
  assert sql('SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL')=='105'
  sql("""INSERT INTO "User"(email,status,"updatedAt") VALUES ('upgrade@example.invalid','ACTIVE',now()); INSERT INTO "LearningCourse"(code,slug,title,description,"updatedAt") VALUES ('UPGRADE','upgrade','Synthetische historie','Voor migratie 106',now())""")
+ sql("""INSERT INTO "Organization"(name,"organizationType",status,"updatedAt") VALUES ('Synthetische migratieklant','PROVIDER','ACTIVE',now()); INSERT INTO "FinancialPurchase"("organizationId","createdByUserId","packageSku","packageLabel",credits,"baseAmountCents","amountExclVatCents","vatRateBps","vatAmountCents","amountInclVatCents",currency,"billingOrganizationName","billingAddressLine","billingPostalCode","billingCity","billingCountryCode","idempotencyKey","updatedAt") SELECT o.id,u.id,'CREDITS_25','Synthetische historische aankoop',25,2500,2500,2100,525,3025,'EUR','Synthetisch','Teststraat 1','1000 AA','Teststad','NL','migration-preservation',now() FROM "Organization" o CROSS JOIN "User" u WHERE o.name='Synthetische migratieklant' AND u.email='upgrade@example.invalid'""")
+ old_finance=sql("""SELECT md5(string_agg(row_to_json(t)::text,'|' ORDER BY id)) FROM "FinancialPurchase" t""")
  old=sql("""SELECT md5(string_agg(row_to_json(t)::text,'|' ORDER BY id)) FROM "User" t""")
  old_courses=sql("""SELECT md5(string_agg(row_to_json(t)::text,'|' ORDER BY id)) FROM "LearningCourse" t""")
  old_migrations=sql("""SELECT md5(string_agg(migration_name||checksum,'|' ORDER BY migration_name)) FROM _prisma_migrations""")
  run('migrations',mig,p)
+ assert old_finance==sql("""SELECT md5(string_agg(row_to_json(t)::text,'|' ORDER BY id)) FROM \"FinancialPurchase\" t""")
+ print('Synthetic pre-upgrade financial purchase preserved byte-for-byte',flush=True)
  assert old==sql("""SELECT md5(string_agg(row_to_json(t)::text,'|' ORDER BY id)) FROM "User" t""")
  assert old_courses==sql("""SELECT md5(string_agg(row_to_json(t)::text,'|' ORDER BY id)) FROM "LearningCourse" t""")
  assert old_migrations==sql("""SELECT md5(string_agg(migration_name||checksum,'|' ORDER BY migration_name)) FROM _prisma_migrations WHERE migration_name != '20261120170000_integrate_academy_promotions'""")
@@ -53,7 +57,7 @@ try:
  run('promotions',vit+['--testTimeout','30000','src/lib/learning/academy-promotions.integration.test.ts'],p)
 
  if '--browser' in sys.argv:
-  env.update(LEARNING_RUNTIME_ENABLED='false',ACADEMY_PLAYWRIGHT_PATH=str(pathlib.Path(r'C:/Users/feens/.codex/worktrees/d2d-public-recovery/WorkMatchr/.local-storage/platformbeheer-v2/browser-tools/node_modules/playwright/index.mjs')),ACADEMY_CHROMIUM_PATH=r'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe')
+  env.update(LEARNING_RUNTIME_ENABLED='false',ACADEMY_PROMOTION_CHECKOUT_ENABLED='false',ACADEMY_PLAYWRIGHT_PATH=os.environ['ACADEMY_PLAYWRIGHT_PATH'],ACADEMY_CHROMIUM_PATH=r'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe')
   run('browser',['node','scripts/acceptance/academy-students/promotions.mjs'],p)
 finally:
  assert cli('docker','inspect','--format','{{index .Config.Labels "wm.academy04"}}',cid)==tag;cli('docker','rm','-fv',cid);print('cleanup verified',flush=True)

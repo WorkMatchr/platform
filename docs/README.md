@@ -1,5 +1,7 @@
 # Documentatie WorkMatchr
 
+- [Centraal kortingsbeheer V1 — lokale oplevering](central-discount-management-v1.md)
+
 - [Academy-kortingsbeheer: lokale integratie](academy-discount-integration.md)
 
 - [Kortingscodebeheer — historische vindplaats en begrensd hersteladvies](discount-management-recovery.md)

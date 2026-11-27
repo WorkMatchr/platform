@@ -1,0 +1,58 @@
+{
+  "base": "8a0a0678a71b5526cde7d3b0ed5670513fa67236",
+  "platform_base": "2c676874cfff302d81ca57818e01f0cde925af50",
+  "suites": [
+    {
+      "name": "targeted-form-policy-navigation",
+      "pass": 82,
+      "fail": 0,
+      "skip": 0
+    },
+    {
+      "name": "finance-platform-regressions",
+      "pass": 335,
+      "fail": 0,
+      "skip": 0
+    },
+    {
+      "name": "server-actions",
+      "pass": 4,
+      "fail": 0,
+      "skip": 0
+    },
+    {
+      "name": "isolated-postgresql",
+      "pass": 15,
+      "fail": 0,
+      "skip": 0
+    },
+    {
+      "name": "desktop-mobile-browser",
+      "pass": 6,
+      "fail": 0,
+      "skip": 0
+    }
+  ],
+  "note": "Suites overlap; counts are not additive. Initial browser setup and selector failures were fixed before final acceptance.",
+  "migration": {
+    "baseline": 105,
+    "after": 106,
+    "baseline_checksums": "PASS",
+    "synthetic_user_course": "PASS",
+    "synthetic_financial_purchase": "PASS",
+    "schema_diff_from_academy_base": false
+  },
+  "typecheck": "PASS",
+  "webpack_build": "PASS",
+  "lint": {
+    "errors": 0,
+    "existing_warnings": 4
+  },
+  "production_access": false,
+  "real_financial_providers": false,
+  "container_cleanup": "PASS",
+  "commercial_browser_flags": {
+    "LEARNING_RUNTIME_ENABLED": false,
+    "ACADEMY_PROMOTION_CHECKOUT_ENABLED": false
+  }
+}
