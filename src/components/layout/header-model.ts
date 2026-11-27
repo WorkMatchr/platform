@@ -21,10 +21,11 @@ export type HeaderViewModel = {
   authenticated: boolean
   isPlatformAdministrator: boolean
   displayName: string
+  organizationRoleLabel?: string
   activeOrganization: { id: string; name: string; role: OrganizationMembershipRole } | null
   navigationGroups: Array<{
     key: 'work' | 'organization' | 'learning' | 'personal'
-    label: 'Werk' | 'Organisatie' | 'E-LEARNINGS' | 'Persoonlijk'
+    label: 'Werk' | 'Organisatie' | 'E-LEARNINGS' | 'Instellingen'
     links: Array<{ href: string; label: string }>
   }>
 }
@@ -62,6 +63,7 @@ export function buildHeaderViewModel(
     authenticated: true,
     isPlatformAdministrator,
     displayName: context.user.displayName?.trim() || 'Gebruiker',
+    organizationRoleLabel: organization?.organizationType === 'BOTH' ? 'Professional en Opdrachtgever' : organization?.organizationType === 'PROVIDER' ? 'Professional' : organization?.organizationType === 'CLIENT' ? 'Opdrachtgever' : 'Instellingen',
     activeOrganization:
       !isPlatformAdministrator && context.activeMembership
         ? {
@@ -73,7 +75,7 @@ export function buildHeaderViewModel(
     navigationGroups: isPlatformAdministrator
       ? [
           { key: 'work', label: 'Werk', links: [{ href: '/platformbeheer', label: 'Platformbeheer' }] },
-          { key: 'personal', label: 'Persoonlijk', links: [{ href: '/account', label: 'Account' }] },
+          { key: 'personal', label: 'Instellingen', links: [{ href: '/account', label: 'Account' }] },
         ]
       : [
           {
@@ -127,7 +129,7 @@ export function buildHeaderViewModel(
           } as const] : []),
           {
             key: 'personal',
-            label: 'Persoonlijk',
+            label: 'Instellingen',
             links: [
               { href: '/account', label: 'Account' },
               ...(organization ? [{ href: '/notificaties', label: 'Notificaties' }] : []),

@@ -26,7 +26,7 @@ export function ProviderCompleteness({ assessment }: { assessment: ProviderCompl
         {(Object.keys(providerSectionDetails) as ProviderDossierSection[]).map(section => {
           const reason = assessment.reasons.find(item => item.section === section)
           const status = assessment.sections[section]
-          if (!status) return null
+          if (!status || !['ORGANIZATION', 'CAPABILITIES', 'SECTOR_EXPERIENCE', 'WORK_AREA'].includes(section)) return null
           return <li key={section} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
             {status !== 'NOT_APPLICABLE'
               ? <Link href={providerSectionDetails[section].routeHint} className="font-semibold underline">{providerDossierSectionLabels[section]}</Link>

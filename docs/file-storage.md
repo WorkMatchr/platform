@@ -10,7 +10,7 @@ Versie 1 accepteert PNG, JPEG en WebP tot 2 MB. SVG is uitgesloten wegens actiev
 
 ## Productie
 
-Lokale schijf is niet geschikt voor Vercel-productie. Zonder geconfigureerde toekomstige object-storageprovider weigert productie de opslag veilig en logt alleen een configuratiefout. Er is nog geen vendor gekozen. Lokale ontwikkellogo’s hoeven niet te worden gemigreerd.
+Lokale schijf is niet geschikt voor Vercel-productie. De lokale correctie ondersteunt Vercel Private Blob met de bestaande SDK en kortlevende OIDC-authenticatie. Zonder expliciete binding weigert productie opslag veilig. Lokale ontwikkellogo’s hoeven niet te worden gemigreerd.
 
 ### Knowledge-bronbestanden
 
@@ -29,3 +29,20 @@ Preview en Production moeten ieder een eigen private Blob-store hebben. De runti
 Module 6A.2 modelleert alleen versioned private metadata, SHA-256 en een afzonderlijk immutable scanbesluit. Bestandsbytes, publieke URLs en lokale paden worden niet in PostgreSQL opgeslagen en de bestaande logo-opslag wordt niet hergebruikt.
 
 De productieadapter voor providerbewijs is bewust nog niet geactiveerd. Voor productie zijn minimaal nodig: private object storage binnen vastgestelde datalocatie, staged upload, MIME/signaturevalidatie, limieten, malwarecontrole, quarantine, korte geautoriseerde reads, encryptie, toegangslogging, retention delete, legal hold, orphan cleanup en hersteltests. Tot die configuratie bestaat, is alleen metadataregistratie vanuit een vertrouwde toekomstige opslagketen toegestaan en faalt inhoudelijk gebruik zonder `CLEAN` scanbesluit gesloten.
+
+### Bedrijfsprofiel V2: expliciete logo-opslagbinding
+
+De serveradapter vereist `ORGANIZATION_LOGO_STORAGE=vercel-private-blob`,
+`ORGANIZATION_LOGO_BLOB_STORE_ID` en `ORGANIZATION_LOGO_BLOB_ENVIRONMENT` (`preview` of `production`).
+De omgeving moet exact overeenkomen met `VERCEL_ENV`. Geen impliciete overname van de Knowledge-store;
+hergebruik van een bestaande private store vereist vooraf bevestigde project-/omgevingsrechten via OIDC.
+Alle logo-objecten gebruiken uitsluitend `organization-logos/v1/<uuid>.webp`. Geen publieke schrijfrechten,
+geen uploadtoken voor browsers, geen wijziging aan bestaande Knowledge-objecten. De bestaande logomediaroute
+blijft bewust publiek leesbaar; organisatielogo's zijn publieke profielmedia. Writes lopen uitsluitend via
+bestaande server-side membership- en organisatiestatuscontrole en Sharp-validatie.
+
+Preview gebruikt een afzonderlijke testbinding. Een geschikte store is in deze lokale opdracht niet extern
+geverifieerd of aangemaakt. Vóór staging: bevestig een bestaande private teststore en OIDC-rechten voor put/get/del,
+configureer uitsluitend de drie bovenstaande variabelen na akkoord en voer een synthetische opslagproef uit.
+Is zo'n voorziening niet beschikbaar, dan is afzonderlijke toestemming vereist voordat deze wordt aangemaakt.
+Productie krijgt pas na afzonderlijk besluit een eigen gecontroleerde binding. Geen lokale-schijf-fallback op Vercel.

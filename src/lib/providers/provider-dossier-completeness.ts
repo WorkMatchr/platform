@@ -123,7 +123,7 @@ export async function assessProviderDossierCompletenessInTransaction(
   const accepted = new Set(termAcceptances.map((item) => item.documentVersionId))
   const checks: Check[] = [
     { section: 'ORGANIZATION', complete: provider.organization.name.trim().length >= 2 && Boolean(provider.organization.chamberOfCommerceNumber?.trim()), code: 'ORGANIZATION_INCOMPLETE' },
-    { section: 'CAPABILITIES', complete: capabilities.some((item) => Boolean(item.serviceTermId && item.deliveryModes.length)), code: 'SERVICE_DELIVERY_REQUIRED' },
+    { section: 'CAPABILITIES', complete: capabilities.some((item) => Boolean(item.serviceTermId)), code: 'SERVICE_DELIVERY_REQUIRED' },
     { section: 'SECTOR_EXPERIENCE', complete: sectorExperienceCount > 0, code: 'SECTOR_EXPERIENCE_INCOMPLETE' },
     { section: 'WORK_AREA', complete: workAreaCount > 0, code: 'WORK_AREA_INCOMPLETE' },
     { section: 'PROFESSIONALS', complete: professionals.some((item) => item.status === 'ACTIVE'), code: 'PROFESSIONALS_INCOMPLETE' },

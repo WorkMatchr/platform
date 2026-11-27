@@ -8,7 +8,7 @@ export default async function ProviderOfferingPage() {
   const context = await requireProviderDossierContext('/aanbiedersdossier/diensten-en-ervaring')
   const data = await getProviderOffering(context.user.id, context.providerProfileId)
   return <>
-    <ProviderPageHeader title="Mijn dienstverlening" description="Vul sectoren, diensten, specialismen, leveringsvormen en werkgebied samen in. Sla alle wijzigingen in één keer op." readOnly={!data.editSectors && !data.editServices && !data.editArea} />
+    <ProviderPageHeader title="Mijn dienstverlening" description="Vul diensten, specialismen, sectorervaring en werkgebied samen in. Sla alle wijzigingen in één keer op." readOnly={!data.editSectors && !data.editServices && !data.editArea} />
     <ProviderOfferingForm key={data.profileId} initial={data} save={saveOfferingAction} />
   </>
 }

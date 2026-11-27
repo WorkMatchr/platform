@@ -1,6 +1,6 @@
 import type { ProviderDeliveryMode } from '@/generated/prisma/client'
 
-export type OfferingOption = { id: string; label: string }
+export type OfferingOption = { id: string; label: string; code?: string }
 export type OfferingKind = 'sector' | 'service' | 'area'
 export type OfferingValues = {
   selected: boolean

@@ -41,14 +41,14 @@ export function evaluateMatchingCandidate(
   const regionMatch =
     provider.workAreas.some((area) => area.regionCode === assignment.regionCode || area.regionCode === 'NATIONWIDE')
   const onSiteMatch = regionMatch && matchingCapabilities.some(capability =>
-    capability.deliveryModes.includes('ON_SITE') || capability.deliveryModes.includes('HYBRID'),
+    capability.deliveryModes.length === 0 || capability.deliveryModes.includes('ON_SITE') || capability.deliveryModes.includes('HYBRID'),
   )
   const remoteMatch =
-    matchingCapabilities.some((capability) => capability.deliveryModes.includes('REMOTE')) ||
+    matchingCapabilities.some((capability) => capability.deliveryModes.length === 0 || capability.deliveryModes.includes('REMOTE')) ||
     provider.workAreas.some((area) => area.regionCode === 'REMOTE')
 
   const requiresPhysicalPresence = assignment.requiresPhysicalPresence ?? !assignment.allowsRemoteWork
-  const hybridMatch = matchingCapabilities.some(capability => capability.deliveryModes.includes('HYBRID'))
+  const hybridMatch = matchingCapabilities.some(capability => capability.deliveryModes.length === 0 || capability.deliveryModes.includes('HYBRID'))
   const deliveryMatched = (!requiresPhysicalPresence || onSiteMatch) &&
     (!assignment.allowsRemoteWork || remoteMatch || (requiresPhysicalPresence && hybridMatch))
 

@@ -130,7 +130,7 @@ export function buildProviderDossierOpenActions(
     priority: 300 - index,
     section: reason.section,
     ...providerSectionDetails[reason.section],
-    ...(reason.code === 'SERVICE_DELIVERY_REQUIRED' ? { description: 'Kies een dienst en geef aan hoe u die levert.' } : {}),
+    ...(reason.code === 'SERVICE_DELIVERY_REQUIRED' ? { description: 'Kies minimaal één dienst voor uw organisatie.' } : {}),
     blocking: true,
   }))
 

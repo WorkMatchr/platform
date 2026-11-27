@@ -7,9 +7,9 @@ import type { ProviderDossierSection } from '@/generated/prisma/client'
 
 const groups: Array<{ label: string; href: string; matchPaths: string[]; sections: ProviderDossierSection[] | null }> = [
   { label: 'Overzicht', href: '/aanbiedersdossier', matchPaths: ['/aanbiedersdossier'], sections: [] },
-  { label: 'Professioneel profiel', href: '/aanbiedersdossier/profiel', matchPaths: ['/aanbiedersdossier/profiel', '/aanbiedersdossier/voorvertoning'], sections: null },
+  { label: 'Bedrijfspresentatie (optioneel)', href: '/aanbiedersdossier/profiel', matchPaths: ['/aanbiedersdossier/profiel', '/aanbiedersdossier/voorvertoning'], sections: null },
   { label: 'Bedrijfsgegevens', href: '/aanbiedersdossier/bedrijfsgegevens', matchPaths: ['/aanbiedersdossier/bedrijfsgegevens'], sections: ['ORGANIZATION'] },
-  { label: 'Mijn dienstverlening', href: '/aanbiedersdossier/diensten-en-ervaring', matchPaths: ['/aanbiedersdossier/diensten-en-ervaring', '/aanbiedersdossier/diensten', '/aanbiedersdossier/sectorervaring', '/aanbiedersdossier/werkgebied'], sections: ['CAPABILITIES', 'SECTOR_EXPERIENCE', 'WORK_AREA'] },
+  { label: 'Diensten, sectorervaring en werkgebied', href: '/aanbiedersdossier/diensten-en-ervaring', matchPaths: ['/aanbiedersdossier/diensten-en-ervaring', '/aanbiedersdossier/diensten', '/aanbiedersdossier/sectorervaring', '/aanbiedersdossier/werkgebied'], sections: ['CAPABILITIES', 'SECTOR_EXPERIENCE', 'WORK_AREA'] },
 ]
 
 export default async function ProviderDossierLayout({ children }: { children: ReactNode }) {

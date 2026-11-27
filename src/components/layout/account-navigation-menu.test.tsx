@@ -24,7 +24,7 @@ const groups = [
       { href: '/aanbiedersdossier/professionals', label: 'Professionals' },
     ],
   },
-  { key: 'personal', label: 'Persoonlijk', links: [{ href: '/account', label: 'Account' }] },
+  { key: 'personal', label: 'Instellingen', links: [{ href: '/account', label: 'Account' }] },
 ] as const
 
 describe('accountzijbalknavigatie', () => {

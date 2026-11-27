@@ -122,13 +122,13 @@ describe('provider-onboardinginterface', () => {
 
     expect(editorRead).not.toContain('$transaction')
     expect(options).not.toContain('$transaction')
-    expect(page.indexOf('await getProviderDossierDashboard')).toBeLessThan(page.indexOf('await Promise.all'))
+    expect(page.indexOf('await getProviderDossierDashboard')).toBeLessThan(page.indexOf('await getProviderProfileEditor'))
     const shell = readFileSync(join(root, 'src/components/layout/account-workspace-shell.tsx'), 'utf8')
-    expect(shell).toContain('sidebarExtra={moveOrganizationToSidebar')
-    expect(shell).toContain('Mijn organisatie')
+    expect(shell).toContain('identity={model.organizationRoleLabel')
+    expect(shell).not.toContain('model.activeOrganization.name')
     expect(page).not.toContain('aria-label="Organisatiegegevens"')
-    expect(page).toContain('Lidmaatschappen')
-    expect(page).toContain('Registraties')
+    expect(page).not.toContain('Lidmaatschappen')
+    expect(page).not.toContain('Registraties')
   })
 
   it('beheert profielteksten op één plek en gebruikt begrijpelijke organisatierollen', () => {

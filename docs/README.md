@@ -281,3 +281,5 @@ Zie [legacy intake naar gedeelde Simple Advice Flow](legacy-intake-unification.m
 - [Academy — concept verwijderen en intern vaststellen](academy-version-lifecycle.md)
 
 - [Academy — definitieve UX, interne kwaliteitscontrole en bewijs van deelname](academy-final-ux.md)
+
+- [Bedrijfsprofiel V2: lokale wijziging, acceptatie en releaseafhankelijkheden](company-profile-v2.md)

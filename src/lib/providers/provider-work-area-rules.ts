@@ -6,7 +6,6 @@ export async function hasConflictingActiveWorkArea(
   targetCode: string,
   excludedWorkAreaId?: string,
 ) {
-  if (targetCode === 'REMOTE') return false
   const activeWorkAreas = await transaction.providerWorkArea.findMany({
     where: {
       providerProfileId,
@@ -22,6 +21,8 @@ export async function hasConflictingActiveWorkArea(
     },
   })
   const currentCodes = activeWorkAreas.map((workArea) => workArea.revisions[0]?.regionTerm.code)
+  if (currentCodes.includes(targetCode)) return true
+  if (targetCode === 'REMOTE') return false
   return targetCode === 'NATIONWIDE'
     ? currentCodes.some((code) => code !== undefined && code !== 'REMOTE')
     : currentCodes.includes('NATIONWIDE')

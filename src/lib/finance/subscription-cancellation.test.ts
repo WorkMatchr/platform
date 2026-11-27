@@ -90,6 +90,14 @@ describe('WorkMatchr Pro opzeggen', () => {
     }))
   })
 
+  it('legt geen lokale opzegging vast wanneer Mollie de annulering weigert', async () => {
+    mocks.gatewayCancel.mockRejectedValueOnce(new Error('SYNTHETIC_PROVIDER_FAILURE'))
+    const { scheduleProCancellation } = await import('./subscription-service')
+    await expect(scheduleProCancellation({ actorUserId, organizationId }, gateway)).rejects.toThrow('SYNTHETIC_PROVIDER_FAILURE')
+    expect(current.cancelAtPeriodEnd).toBe(false)
+    expect(mocks.financialEventUpsert).not.toHaveBeenCalled()
+  })
+
   it('hergebruikt een dubbele opzegactie idempotent zonder tweede Mollie-call of auditregel', async () => {
     const { scheduleProCancellation } = await import('./subscription-service')
     const first = await scheduleProCancellation({ actorUserId, organizationId }, gateway)

@@ -14,11 +14,11 @@ export async function getProviderOffering(userId: string, profileId: string): Pr
     const latest = { take: 1, orderBy: { version: 'desc' as const } }
     const terms = await tx.providerTaxonomyTerm.findMany({
       where: { isActive: true, version: { status: 'PUBLISHED', taxonomy: { kind: { in: ['SECTOR', 'SERVICE', 'SPECIALISM', 'REGION'] } } } },
-      select: { id: true, label: true, version: { select: { taxonomy: { select: { kind: true } } } } },
+      select: { id: true, code: true, label: true, version: { select: { taxonomy: { select: { kind: true } } } } },
       orderBy: [{ label: 'asc' }, { id: 'asc' }],
     })
-    const options = (kind: string) => terms.filter(t => t.version.taxonomy.kind === kind).map(({ id, label }) => ({ id, label }))
-    const sectors = options('SECTOR'), services = options('SERVICE'), areas = options('REGION')
+    const options = (kind: string) => terms.filter(t => t.version.taxonomy.kind === kind).map(({ id, code, label }) => ({ id, code, label: code === 'NATIONWIDE' ? 'Heel Nederland' : label }))
+    const sectors = options('SECTOR'), services = options('SERVICE'), areas = options('REGION').filter(term => term.code !== 'REMOTE')
     const rows: OfferingRow[] = []
     const experience = await tx.providerSectorExperience.findMany({ where, orderBy: { id: 'asc' },
       include: { revisions: { ...latest, include: { sectorTerm: true } } } })
@@ -45,7 +45,7 @@ export async function getProviderOffering(userId: string, profileId: string): Pr
     for (const record of workAreas) {
       const revision = record.revisions[0]
       if (!revision) throw new ProviderServiceError('CONFIGURATION_INCOMPLETE')
-      rows.push({ ...catalogRow('area', revision.regionTerm), key: record.id, recordId: record.id,
+      rows.push({ ...catalogRow('area', { ...revision.regionTerm, label: revision.regionTerm.code === 'NATIONWIDE' ? 'Heel Nederland' : revision.regionTerm.label }), key: record.id, recordId: record.id,
         selected: record.status === 'ACTIVE', years: revision.maxTravelDistanceKm,
         verification: providerVerificationLabels[revision.verificationLevel] })
     }

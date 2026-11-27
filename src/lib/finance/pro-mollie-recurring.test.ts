@@ -709,6 +709,15 @@ describe('WorkMatchr Pro via first payment en recurring mandate', () => {
     expect(mocks.invoice).toHaveBeenCalledWith(transaction, '50000000-0000-4000-8000-000000000001')
   })
 
+  it('heractiveert een opgezegd abonnement niet door een late betaalwebhook', async () => {
+    current = { ...current, status: 'CANCELED', mollieSubscriptionId: 'sub_test', mollieMandateId: 'mdt_directdebit', mollieMandateMethod: 'directdebit' }
+    const { processRecurringProPayment } = await import('./subscription-service')
+    await processRecurringProPayment(recurringPayment('paid'))
+    expect(current.status).toBe('CANCELED')
+    expect(mocks.createPayment).not.toHaveBeenCalled()
+    expect(mocks.createSubscription).not.toHaveBeenCalled()
+  })
+
   it('zet een mislukte maandincasso op PAST_DUE zonder credits te wijzigen', async () => {
     current = { ...current, status: 'ACTIVE', mollieSubscriptionId: 'sub_test', mollieMandateId: 'mdt_directdebit', mollieMandateMethod: 'directdebit' }
     const { processRecurringProPayment } = await import('./subscription-service')

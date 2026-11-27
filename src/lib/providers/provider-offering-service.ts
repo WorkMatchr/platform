@@ -53,10 +53,14 @@ async function writeService(tx: Tx, providerProfileId: string, row: Change) {
   if (row.recordId && !previous) conflict()
   if ((!record && (!row.selected || !row.termId)) || row.years !== null) invalid()
   const status = row.selected ? 'ACTIVE' : 'ARCHIVED'
+  if (row.selected && (!record || record.status !== 'ACTIVE' || previous?.serviceTermId !== row.termId || previous?.specialismTermId !== row.specialismId)) {
+    const active = await tx.providerCapability.findMany({ where: { providerProfileId, status: 'ACTIVE', ...(record ? { id: { not: record.id } } : {}) }, include: { revisions: latest } })
+    if (active.some(item => item.revisions[0]?.serviceTermId === row.termId && item.revisions[0]?.specialismTermId === row.specialismId)) invalid()
+  }
   const changed = row.selected && (!previous || previous.serviceTermId !== row.termId ||
     previous.specialismTermId !== row.specialismId || !sameModes(previous.deliveryModes, row.modes))
   if (changed) {
-    if (!row.modes.length || !(row.termId || row.specialismId)) invalid()
+    if (!(row.termId || row.specialismId)) invalid()
     // A legacy specialism-only record can acquire a service without losing linked qualifications.
     if (previous?.serviceTermId && row.termId !== previous.serviceTermId) invalid()
     if (row.termId && row.termId !== previous?.serviceTermId) await requireTerm(tx, row.termId, ['SERVICE'])
@@ -112,7 +116,7 @@ export async function saveProviderOffering(userId: string, profileId: string, ra
         await requireProviderSectionEditable(tx, profileId, kind === 'sector' ? 'SECTOR_EXPERIENCE' : kind === 'service' ? 'CAPABILITIES' : 'WORK_AREA')
       }
       let changed = false
-      for (const row of input.changes) {
+      for (const row of [...input.changes].sort((a, b) => Number(a.selected) - Number(b.selected))) {
         const key = row.recordId ?? [row.kind, row.termId, row.specialismId].join(':')
         if (touched.has(key)) invalid()
         touched.add(key)

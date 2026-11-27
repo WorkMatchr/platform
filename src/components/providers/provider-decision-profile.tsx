@@ -2,7 +2,6 @@ import Link from '@/components/ui/navigation-link'
 import type { getAssignmentProviderDecisionProfile } from '@/lib/providers/provider-decision-profile-service'
 import { OrganizationLogo } from '@/components/organizations/organization-logo'
 import { Card } from '@/components/ui/card'
-import { providerDeliveryModeLabels } from '@/lib/providers/provider-dossier-presentation'
 
 type Profile = Awaited<ReturnType<typeof getAssignmentProviderDecisionProfile>>['profile']
 
@@ -23,7 +22,6 @@ export function ProviderDecisionProfile({ profile, backHref, backLabel, showComp
   const qualifications = profile.organizationQualifications.filter((item) => ['QUALIFICATION', 'CERTIFICATION'].includes(item.qualificationTerm.version.taxonomy.kind))
   const services = [...new Set(profile.capabilities.map((item) => item.serviceTerm?.label).filter((value): value is string => Boolean(value)))]
   const specialisms = [...new Set(profile.capabilities.map((item) => item.specialismTerm?.label).filter((value): value is string => Boolean(value)))]
-  const deliveryModes = [...new Set(profile.capabilities.flatMap((item) => item.deliveryModes).map((mode) => providerDeliveryModeLabels[mode]))]
 
   return <div className="space-y-6">
     <Link href={backHref} className="inline-flex min-h-11 items-center font-semibold text-brand underline">← {backLabel}</Link>
@@ -41,7 +39,7 @@ export function ProviderDecisionProfile({ profile, backHref, backLabel, showComp
       </aside>
       <main className="min-w-0 space-y-6">
         <Card><h2 className="text-xl font-bold text-brand-dark">Over de organisatie</h2><p className="mt-4 whitespace-pre-line leading-relaxed">{profile.description || 'Deze organisatie heeft nog geen uitgebreide omschrijving toegevoegd.'}</p></Card>
-        <Card><h2 className="text-xl font-bold text-brand-dark">Expertise en diensten</h2><div className="mt-5 space-y-5"><div><h3 className="mb-2 font-semibold">Specialismen</h3><TagList values={specialisms} empty="Geen specialismen ingevuld" /></div><div><h3 className="mb-2 font-semibold">Diensten</h3><TagList values={services} empty="Geen diensten ingevuld" /></div><div><h3 className="mb-2 font-semibold">Uitvoeringsvormen</h3><TagList values={deliveryModes} empty="Geen uitvoeringsvormen ingevuld" /></div></div></Card>
+        <Card><h2 className="text-xl font-bold text-brand-dark">Expertise en diensten</h2><div className="mt-5 space-y-5"><div><h3 className="mb-2 font-semibold">Specialismen</h3><TagList values={specialisms} empty="Geen specialismen ingevuld" /></div><div><h3 className="mb-2 font-semibold">Diensten</h3><TagList values={services} empty="Geen diensten ingevuld" /></div></div></Card>
         <Card><h2 className="text-xl font-bold text-brand-dark">Werkwijze</h2><p className="mt-4 whitespace-pre-line leading-relaxed">{profile.workingMethod || 'De werkwijze is nog niet toegelicht.'}</p><div className="mt-5"><h3 className="mb-2 font-semibold">Werkvormen</h3><TagList values={profile.workModes.map((item) => item.taxonomyTerm.label)} empty="Geen aanvullende werkvormen ingevuld" /></div></Card>
         <Card><h2 className="text-xl font-bold text-brand-dark">Sectorervaring</h2><div className="mt-4"><TagList values={profile.sectors.map((item) => `${item.sectorTerm.label}${item.experienceYears !== null ? ` · ${item.experienceYears} jaar` : ''}`)} empty="Geen sectorervaring ingevuld" /></div></Card>
         <Card><h2 className="text-xl font-bold text-brand-dark">Aangesloten bij</h2><div className="mt-4 space-y-3">{memberships.length > 0 ? memberships.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-border p-3"><span className="font-semibold">{item.qualificationTerm.label}</span><VerificationStatus label={item.statusLabel} /></div>) : <p className="text-sm text-text-secondary">Geen lidmaatschappen opgegeven.</p>}</div></Card>

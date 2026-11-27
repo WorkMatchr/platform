@@ -1,3 +1,4 @@
+import { providerRegionTerms } from './provider-region-catalog'
 import { providerServiceTerms } from './provider-service-catalog'
 import 'dotenv/config'
 import { expertiseSpecialismSlugs } from '../src/lib/requests/expertise-specialism-reference'
@@ -88,22 +89,7 @@ const providerTaxonomies = {
     ['PROJECT_MANAGEMENT', 'Projectmanagement'],
     ['POLICY_DEVELOPMENT', 'Beleidsontwikkeling'],
   ],
-  REGION: [
-    ['DRENTHE', 'Drenthe'],
-    ['FLEVOLAND', 'Flevoland'],
-    ['FRIESLAND', 'Fryslân'],
-    ['GELDERLAND', 'Gelderland'],
-    ['GRONINGEN', 'Groningen'],
-    ['LIMBURG', 'Limburg'],
-    ['NOORD_BRABANT', 'Noord-Brabant'],
-    ['NOORD_HOLLAND', 'Noord-Holland'],
-    ['OVERIJSSEL', 'Overijssel'],
-    ['UTRECHT', 'Utrecht'],
-    ['ZEELAND', 'Zeeland'],
-    ['ZUID_HOLLAND', 'Zuid-Holland'],
-    ['NATIONWIDE', 'Landelijk'],
-    ['REMOTE', 'Op afstand'],
-  ],
+  REGION: providerRegionTerms,
   INSURANCE_TYPE: [
     ['GENERAL_LIABILITY', 'Bedrijfsaansprakelijkheidsverzekering'],
     ['PROFESSIONAL_LIABILITY', 'Beroepsaansprakelijkheidsverzekering'],

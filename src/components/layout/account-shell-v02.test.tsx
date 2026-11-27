@@ -32,7 +32,7 @@ describe('klantaccount-shell v0.2', () => {
     for (const path of ['/dashboard', '/organisatie', '/opdrachten', '/adviesdossiers', '/account']) {
       route.pathname = path
       const html = markup(role)
-      expect(html).toContain('data-account-shell="v02"'); expect(html).toContain('Testorganisatie')
+      expect(html).toContain('data-account-shell="v02"'); expect(html).toContain('Opdrachtgever'); expect(html).not.toContain('Testorganisatie')
       expect(html).toContain('Accounthoofdstukken')
       expect(html).not.toContain('<summary')
       expect(html).toContain('action="/bestaande-actie"'); expect(html).toContain('value="Bewaard"')

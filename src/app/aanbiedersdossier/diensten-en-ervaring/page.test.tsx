@@ -13,11 +13,11 @@ describe('gecombineerd professionele profiel', () => {
   it('biedt één opslagactie en bewaart een geselecteerd historisch specialisme bij ontbrekende catalogi', () => {
     const html = renderToStaticMarkup(<ProviderOfferingForm initial={initial} save={vi.fn()} />)
     expect(html.match(/type="submit"/g)).toHaveLength(1)
-    expect(html).toContain('catalogus voor diensten bevat momenteel geen beschikbare keuzes')
-    expect(html).toContain('Historisch (bestaande keuze)')
+    expect(html).toContain('catalogus voor diensten en specialismen bevat momenteel geen beschikbare keuzes')
+    expect(html).toContain('Historisch')
     expect(html).toContain('Bouw')
     expect(html).toContain('checked=""')
-    expect(html).toContain('Leveringsvormen voor Bestaand specialisme')
+    expect(html).not.toContain('Leveringsvormen')
   })
   it('bundelt sectoren, diensten en werkgebieden onder één opslagactie', () => {
     const area = { id: 'regio', label: 'Drenthe' }

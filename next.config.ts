@@ -3,6 +3,8 @@ import { searchIndexingHeaders } from './src/config/search-indexing'
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Allow a 2 MiB image plus multipart overhead; logo validation still enforces 2 MiB.
+  experimental: { serverActions: { bodySizeLimit: '3mb' } },
   poweredByHeader: false,
   async headers() {
     return [...searchIndexingHeaders(process.env.VERCEL_ENV), {

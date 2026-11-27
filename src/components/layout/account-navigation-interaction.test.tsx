@@ -29,7 +29,7 @@ it.each(['CLIENT', 'PROFESSIONAL'] as const)('mobiel accountmenu behoudt actieve
   await waitFor(() => expect(document.activeElement).toBe(trigger))
   expect(trigger.getAttribute('aria-expanded')).toBe('false')
   fireEvent.click(trigger)
-  const personal = within(navigation).getByText('Persoonlijk').closest('details')!
+  const personal = within(navigation).getByText('Instellingen').closest('details')!
   personal.open = true
   fireEvent(personal, new Event('toggle'))
   await waitFor(() => expect(personal.open).toBe(true))

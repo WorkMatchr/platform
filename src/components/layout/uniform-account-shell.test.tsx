@@ -31,7 +31,8 @@ describe('A01.7 uniforme werkruimte', () => {
       expect(html).toContain('action="/existing-action"')
       expect(html).toContain('value="Behouden"')
       expect(html.match(/>Uitloggen<\/button>/g)).toHaveLength(1)
-      expect(html).toContain('Testorganisatie')
+      expect(html).not.toContain('Testorganisatie')
+      expect(html).toContain(accountType === 'CLIENT' ? 'Opdrachtgever' : 'Professional')
     }
   })
   it.each(['shared', 'legacy'])('volgt op dezelfde accountpagina de actuele omgeving (%s)', layout => {

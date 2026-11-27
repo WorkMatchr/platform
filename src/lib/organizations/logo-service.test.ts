@@ -41,3 +41,20 @@ describe('logovervanging en verwijdering', () => {
     expect(mocks.save).not.toHaveBeenCalled()
   })
 })
+
+it('behoudt oud logo bij opslagfout', async () => {
+  mocks.save.mockRejectedValueOnce(new Error('synthetic storage unavailable'))
+  await expect(replaceOrganizationLogo('user-id','organization-id',new File(['x'],'logo.png',{type:'image/png'}))).rejects.toThrow()
+  expect(mocks.organizationUpdate).not.toHaveBeenCalled()
+  expect(mocks.delete).not.toHaveBeenCalled()
+})
+it('ruimt alleen nieuw object op bij databasefout', async () => {
+  mocks.organizationUpdate.mockRejectedValueOnce(new Error('synthetic database unavailable'))
+  await expect(replaceOrganizationLogo('user-id','organization-id',new File(['x'],'logo.png',{type:'image/png'}))).rejects.toThrow()
+  expect(mocks.delete).toHaveBeenCalledExactlyOnceWith('22222222-2222-4222-8222-222222222222.webp')
+})
+it('weigert een gebruiker zonder membership', async () => {
+  mocks.membershipFind.mockResolvedValueOnce(null)
+  await expect(replaceOrganizationLogo('outsider','organization-id',new File(['x'],'logo.png',{type:'image/png'}))).rejects.toThrow('geen toegang')
+  expect(mocks.save).not.toHaveBeenCalled()
+})

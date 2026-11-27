@@ -15,7 +15,7 @@ describe('provider werkgebiedregels', () => {
   it('staat REMOTE onafhankelijk van provincies en landelijk toe', async () => {
     const prisma = transaction(['NATIONWIDE'])
     await expect(hasConflictingActiveWorkArea(prisma as never, 'provider', 'REMOTE')).resolves.toBe(false)
-    expect(prisma.providerWorkArea.findMany).not.toHaveBeenCalled()
+    expect(prisma.providerWorkArea.findMany).toHaveBeenCalled()
   })
 
   it('weigert NATIONWIDE naast een actuele provincie', async () => {
@@ -29,4 +29,8 @@ describe('provider werkgebiedregels', () => {
   it('baseert de regel alleen op de door de query geladen laatste revisie', async () => {
     await expect(hasConflictingActiveWorkArea(transaction(['UTRECHT', 'REMOTE']) as never, 'provider', 'GRONINGEN')).resolves.toBe(false)
   })
+})
+
+it.each(['UTRECHT', 'NATIONWIDE', 'REMOTE'])('weigert dubbel actief werkgebied %s', async code => {
+  await expect(hasConflictingActiveWorkArea(transaction([code]) as never, 'provider', code)).resolves.toBe(true)
 })

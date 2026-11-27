@@ -77,9 +77,9 @@ describe('provider dossier completeness', () => {
 
   it.each([
     [null, 'specialism', ['REMOTE'], false],
-    ['service', null, [], false],
+    ['service', null, [], true],
     ['service', null, ['REMOTE'], true],
-  ] as const)('controleert de dienst en leveringsvorm bij nieuwe aanmeldingen', async (serviceTermId, specialismTermId, deliveryModes, expected) => {
+  ] as const)('vereist een dienst maar geen leveringsvorm bij nieuwe aanmeldingen', async (serviceTermId, specialismTermId, deliveryModes, expected) => {
     const result = await assessProviderDossierCompletenessInTransaction(transaction({
       organization: { ...completeState.organization, provisioningEvents: [{ id: 'enrolled' }] },
       capabilities: [{ revisions: [{ serviceTermId, specialismTermId, deliveryModes }] }],
