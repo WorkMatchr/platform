@@ -1,4 +1,5 @@
 import { getPrisma } from '@/lib/prisma'
+import { isOrganizationLogoUploadEnabled, LOGO_UPLOAD_DISABLED_MESSAGE } from './logo-feature'
 import { canManageOrganization } from './organization-policy'
 import { getOrganizationLogoStorage } from './logo-storage'
 import { processOrganizationLogo } from './logo-processing'
@@ -19,6 +20,7 @@ async function requireLogoManager(userId: string, organizationId: string) {
 
 export async function replaceOrganizationLogo(userId: string, organizationId: string, file: File) {
   const organization = await requireLogoManager(userId, organizationId)
+  if (!isOrganizationLogoUploadEnabled()) throw new Error(LOGO_UPLOAD_DISABLED_MESSAGE)
   const processed = await processOrganizationLogo(Buffer.from(await file.arrayBuffer()), file.type)
   const storage = getOrganizationLogoStorage()
   const newStorageKey = await storage.save(processed.data)

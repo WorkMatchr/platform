@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { isOrganizationLogoUploadEnabled, LOGO_UPLOAD_DISABLED_MESSAGE } from '@/lib/organizations/logo-feature'
 import { revalidatePath } from 'next/cache'
 import { requireUser } from '@/lib/authorization'
 import { requireManageableOrganization } from '@/lib/organizations/organization-authorization'
@@ -52,6 +53,7 @@ export async function updateOrganizationAction(_state: OrganizationActionState, 
 export async function uploadOrganizationLogoAction(_state: OrganizationActionState, formData: FormData): Promise<OrganizationActionState> {
   const organizationId = String(formData.get('organizationId') ?? '')
   const context = await requireManageableOrganization(organizationId)
+  if (!isOrganizationLogoUploadEnabled()) return { message: LOGO_UPLOAD_DISABLED_MESSAGE }
   const file = formData.get('logo')
   if (!(file instanceof File)) return { message: 'Selecteer een logo.' }
 

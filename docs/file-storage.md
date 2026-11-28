@@ -2,6 +2,13 @@
 
 ## Organisatielogo’s
 
+Logo-upload is optioneel en standaard uit. Alleen de serverinstelling
+`ORGANIZATION_LOGO_UPLOAD_ENABLED=true` activeert het bestaande uploadformulier en de uploadservice.
+Bij ontbrekende of andere waarden verschijnt geen uploadveld; rechtstreekse uploadaanroepen worden
+na autorisatie geweigerd vóór beeldverwerking, opslag of gegevenswijziging. Organisaties zonder logo
+krijgen een bedrijfsicoon. Bestaande logo's, leesroutes en de geautoriseerde verwijderactie blijven behouden.
+Profielvoltooiing en matching vereisen geen logo. Activering vereist afzonderlijk bewezen veilige opslagbinding.
+
 Versie 1 accepteert PNG, JPEG en WebP tot 2 MB. SVG is uitgesloten wegens actieve inhoud en sanitizationrisico. Sharp decodeert de werkelijke inhoud, controleert MIME, formaat en dimensies, verwijdert metadata en codeert opnieuw naar WebP met maximaal 1024 × 1024 pixels en behoud van beeldverhouding.
 
 ## Lokale ontwikkeling

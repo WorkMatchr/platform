@@ -20,4 +20,4 @@ createRoot(document.getElementById('root')!).render(<main className="mx-auto max
  }
  localStorage.setItem('synthetic-profile', JSON.stringify(data))
  return { data }
-}} /><LogoManager organization={{id:"synthetic",name:"Testorganisatie",logoStorageKey:null,logoWidth:null,logoHeight:null}} /></main>)
+}} /><LogoManager uploadEnabled organization={{id:"synthetic",name:"Testorganisatie",logoStorageKey:null,logoWidth:null,logoHeight:null}} /></main>)

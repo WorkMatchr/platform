@@ -137,3 +137,35 @@ Eindadvies: lokale correctie PASS. Afzonderlijke stagingacceptatie is nog NO-GO 
 opslagbinding met OIDC en de canonieke REGION-catalogus in de geisoleerde doelomgeving. De code kan daarna
 onder afzonderlijke autorisatie in staging worden geaccepteerd. Geen externe resources of configuratie
 zijn aangemaakt; geen productiehandeling uitgevoerd. Alle wijzigingen blijven lokaal.
+
+## Optioneel logo voor livegang — 28 november 2026
+
+De nieuwe stagingomgeving heeft nog geen bewezen veilige Blob-binding. Daarom blijft de bestaande adapter
+intact en staat upload standaard uit via `ORGANIZATION_LOGO_UPLOAD_ENABLED`; uitsluitend exact `true`
+activeert upload. De pagina en serveractie gebruiken dezelfde controle; ook de service weigert upload
+vóór beeldverwerking of opslag. Bestaande autorisatie blijft verplicht.
+
+Organisaties zonder logo krijgen een bedrijfsicoon. Upload is geen profiel- of matchingvereiste.
+Bestaande logo's en gegevens blijven behouden; de bestaande lees- en verwijderroute blijven beschikbaar.
+De synthetische browserfixture activeert upload expliciet om de bestaande opt-in-proef te behouden.
+Geen nieuwe resources, migraties, cloudconfiguraties of productiehandelingen.
+
+Gerichte tests: 76/76 PASS (69 logo-/autorisatie-/profiel-/matchingtests plus 7 formulier-/mutatietests).
+Geen cloudopslagacceptatie geclaimd.
+Lint PASS: nul fouten en vier bestaande waarschuwingen in ongewijzigde authenticatiecomponenten.
+Productiebuild met uitgeschakelde upload en synthetische lokale configuratie PASS (exitcode 0),
+inclusief TypeScript en 179 pagina's. Buildlog: `.local-storage/logo-optional-build.log`.
+Het gegenereerde `next-env.d.ts` is hersteld; geen nieuwe commit of deployment uitgevoerd.
+
+Gewijzigde bestanden in deze aanvulling:
+- `src/lib/organizations/logo-feature.ts`
+- `src/lib/organizations/logo-service.ts`
+- `src/lib/organizations/logo-service.test.ts`
+- `src/app/organisatie/actions.ts`
+- `src/app/organisatie/profiel/page.tsx`
+- `src/components/organizations/logo-manager.tsx`
+- `src/components/organizations/logo-manager.test.tsx`
+- `src/components/organizations/organization-logo.tsx`
+- `scripts/acceptance/company-profile/fixture.tsx`
+- `docs/file-storage.md`
+- `docs/company-profile-v2.md`
