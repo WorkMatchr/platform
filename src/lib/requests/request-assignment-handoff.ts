@@ -33,31 +33,39 @@ export async function resolveHandoffSpecialismReferences(
   transaction: Prisma.TransactionClient,
   identities: readonly (keyof typeof expertiseSpecialismSlugs)[],
 ): Promise<SpecialismReference[]> {
-  const references: SpecialismReference[] = []
-  for (const [position, code] of identities.entries()) {
-    const specialism = await transaction.specialism.findFirst({ where: { slug: expertiseSpecialismSlugs[code], isActive: true } })
-    const mapping = specialism ? await transaction.providerSpecialismTaxonomyMap.findUnique({ where: { specialismId: specialism.id } }) : null
-    const term = mapping ? await transaction.providerTaxonomyTerm.findUnique({ where: { id: mapping.termId } }) : null
-    const version = term ? await transaction.providerTaxonomyVersion.findUnique({ where: { id: term.versionId } }) : null
-    if (!specialism || !term?.isActive || version?.status !== 'PUBLISHED') throw new RequestHandoffError('REFERENCE_MISSING')
-    references.push({ expertiseId: code, specialismId: specialism.id, capabilityCode: term.code, termId: term.id,
-      taxonomyVersionId: term.versionId, tier: position === 0 ? 'PRIMARY' : 'ADDITIONAL' })
-  }
-  return references
+  if (!identities.length) return []
+  // One parameterized read in the same Serializable snapshot, not four round trips per expertise.
+  const rows = await transaction.$queryRaw<Array<Omit<SpecialismReference, 'expertiseId' | 'tier'> & { slug: string }>>(Prisma.sql`
+    SELECT s."slug", s."id" AS "specialismId", t."code" AS "capabilityCode",
+      t."id" AS "termId", t."versionId" AS "taxonomyVersionId"
+    FROM "Specialism" s
+    JOIN "ProviderSpecialismTaxonomyMap" m ON m."specialismId" = s."id"
+    JOIN "ProviderTaxonomyTerm" t ON t."id" = m."termId"
+    JOIN "ProviderTaxonomyVersion" v ON v."id" = t."versionId"
+    WHERE s."slug" IN (${Prisma.join(identities.map(code => expertiseSpecialismSlugs[code]))})
+      AND s."isActive" AND t."isActive" AND v."status" = 'PUBLISHED'
+  `)
+  return identities.map((code, position) => {
+    const reference = rows.find(row => row.slug === expertiseSpecialismSlugs[code])
+    if (!reference) throw new RequestHandoffError('REFERENCE_MISSING')
+    return { expertiseId: code, specialismId: reference.specialismId, capabilityCode: reference.capabilityCode,
+      termId: reference.termId, taxonomyVersionId: reference.taxonomyVersionId,
+      tier: position === 0 ? 'PRIMARY' : 'ADDITIONAL' }
+  })
 }
 
-/** Nested create-many expansion can overlap queries on Prisma's single transaction client. */
+/** Top-level createMany is one statement; no nested expansion or concurrent client queries. */
 export async function createHandoffAssignmentSpecialisms(
   transaction: Prisma.TransactionClient,
   assignmentId: string,
   references: readonly SpecialismReference[],
 ) {
-  for (const reference of references) {
-    await transaction.assignmentSpecialism.create({ data: {
+  if (references.length) {
+    await transaction.assignmentSpecialism.createMany({ data: references.map(reference => ({
       assignmentId,
       specialismId: reference.specialismId,
       isRequired: reference.tier === 'PRIMARY',
-    } })
+    })) })
   }
 }
 
@@ -70,12 +78,14 @@ export async function handoffRequest(transaction: Prisma.TransactionClient, inpu
   const existingAssignment = request ? await transaction.assignment.findUnique({ where: { requestId: request.id } }) : null
   const organization = request ? await transaction.organization.findUnique({ where: { id: request.organizationId }, select: { status: true, organizationType: true } }) : null
   const publicationEvents = request ? await transaction.requestEvent.findMany({ where: { requestId: request.id, type: 'REQUEST_PUBLISHED' } }) : []
-  const dependentCounts = request ? [
-    await transaction.requestInterest.count({ where: { requestId: request.id } }),
-    await transaction.requestOfferSlot.count({ where: { requestId: request.id } }),
-    await transaction.creditTransaction.count({ where: { requestId: request.id } }),
-    await transaction.marketplaceReliabilityEvent.count({ where: { requestId: request.id } }),
-  ] : []
+  const dependencies = request ? await transaction.$queryRaw<Array<{ exists: boolean }>>(Prisma.sql`
+    SELECT (
+      EXISTS (SELECT 1 FROM "RequestInterest" WHERE "requestId" = ${request.id}::uuid) OR
+      EXISTS (SELECT 1 FROM "RequestOfferSlot" WHERE "requestId" = ${request.id}::uuid) OR
+      EXISTS (SELECT 1 FROM "CreditTransaction" WHERE "requestId" = ${request.id}::uuid) OR
+      EXISTS (SELECT 1 FROM "MarketplaceReliabilityEvent" WHERE "requestId" = ${request.id}::uuid)
+    ) AS "exists"
+  `) : []
   if (!request || request.organizationId !== input.organizationId || request.tenantId !== input.organizationId) throw new RequestHandoffError('ACCESS_DENIED')
   if (!adviceDossier || organization?.status !== 'ACTIVE' || organization.organizationType !== 'CLIENT') throw new RequestHandoffError('NOT_ELIGIBLE')
   if (input.mode === 'RECOVERY') {
@@ -93,7 +103,7 @@ export async function handoffRequest(transaction: Prisma.TransactionClient, inpu
   }
   if (input.mode === 'RECOVERY' && (publicationEvents.length !== 1 || publicationEvents[0]!.occurredAt.getTime() !== request.publishedAt?.getTime())) throw new RequestHandoffError('NOT_ELIGIBLE')
   if (existingAssignment || request.status !== 'PUBLISHED' || !request.publishedAt || (input.mode === 'RECOVERY' && adviceDossier.sourceRoute !== 'SIMPLE_ADVICE')) throw new RequestHandoffError('NOT_ELIGIBLE')
-  if (dependentCounts.some(count => count !== 0)) throw new RequestHandoffError('NOT_ELIGIBLE')
+  if (dependencies.length !== 1 || dependencies[0]!.exists) throw new RequestHandoffError('NOT_ELIGIBLE')
   const version = await transaction.adviceDossierVersion.findFirst({ where: { id: input.sourceVersionId, adviceDossierId: request.adviceDossierId } })
   if (!version || (request.adviceDossierVersionId && request.adviceDossierVersionId !== version.id)) throw new RequestHandoffError('INTEGRITY_ERROR')
   const value = simpleAdviceSchema.parse(version.simpleRequestSnapshot)

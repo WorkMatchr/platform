@@ -11,16 +11,19 @@ export async function publishSimpleAdviceRequest(viewer: AdviceDossierViewer, su
   const value = simpleAdviceSchema.parse(raw)
   const at = new Date()
   if (!viewer.organizationId) throw new RequestServiceError('ACCESS_DENIED')
+  const organizationId = viewer.organizationId
   let failureStage = 'PUBLICATION_TRANSACTION'
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       return await getPrisma().$transaction(async transaction => {
         failureStage = 'IDENTITY_VALIDATION'
         // Re-read active identity and tenant inside the same transaction as publication.
-        const membership = await transaction.organizationMembership.findUnique({ where: { userId: viewer.userId } })
-        const user = membership ? await transaction.user.findUnique({ where: { id: membership.userId }, select: { status: true, accountType: true } }) : null
-        const organization = membership ? await transaction.organization.findUnique({ where: { id: membership.organizationId }, select: { status: true, organizationType: true } }) : null
-        if (!membership || membership.organizationId !== viewer.organizationId || membership.status !== 'ACTIVE' || user?.status !== 'ACTIVE' || user.accountType !== 'CLIENT' || organization?.status !== 'ACTIVE' || organization.organizationType !== 'CLIENT') throw new RequestServiceError('ACCESS_DENIED')
+        const membership = await transaction.organizationMembership.findFirst({ where: {
+          userId: viewer.userId, organizationId, status: 'ACTIVE',
+          user: { status: 'ACTIVE', accountType: 'CLIENT' },
+          organization: { status: 'ACTIVE', organizationType: 'CLIENT' },
+        }, select: { id: true } })
+        if (!membership) throw new RequestServiceError('ACCESS_DENIED')
         await transaction.$queryRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${id}, 0))::text`)
         const existing = await transaction.adviceDossier.findUnique({ where: { id } })
         const existingVersion = existing ? await transaction.adviceDossierVersion.findFirst({ where: { adviceDossierId: id, versionNumber: 1 } }) : null

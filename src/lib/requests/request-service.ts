@@ -375,17 +375,12 @@ export async function publishRequestAttempt(input: {
         ...dossier,
         organization,
       })
-      const membership = await transaction.organizationMembership.findUnique({ where: { userId: input.viewer.userId } })
-      const memberUser = membership ? await transaction.user.findUnique({ where: { id: membership.userId }, select: { accountType: true } }) : null
-      const memberOrganization = membership ? await transaction.organization.findUnique({ where: { id: membership.organizationId }, select: { status: true, organizationType: true } }) : null
-      if (
-        !membership ||
-        membership.organizationId !== dossier.organizationId ||
-        membership.status !== 'ACTIVE' ||
-        memberUser?.accountType !== 'CLIENT' ||
-        memberOrganization?.status !== 'ACTIVE' ||
-        memberOrganization.organizationType !== 'CLIENT'
-      ) {
+      const membership = await transaction.organizationMembership.findFirst({ where: {
+        userId: input.viewer.userId, organizationId: dossier.organizationId, status: 'ACTIVE',
+        user: { accountType: 'CLIENT' },
+        organization: { status: 'ACTIVE', organizationType: 'CLIENT' },
+      }, select: { id: true } })
+      if (!membership) {
         throw new RequestServiceError('ACCESS_DENIED')
       }
 
