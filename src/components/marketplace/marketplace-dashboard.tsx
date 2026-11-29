@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { SuitableAssignments } from './suitable-assignments'
 import type { MarketplaceDashboardView } from '@/lib/marketplace/dashboard-query-service'
 import { Card } from '@/components/ui/card'
 import { LinkButton } from '@/components/ui/link-button'
@@ -25,10 +26,11 @@ export function MarketplaceDashboard({ dashboard }: { dashboard: MarketplaceDash
     return (
       <div className="space-y-6">
         <div className="grid gap-5 md:grid-cols-3">
-          <Card><h2 className="font-semibold">Dossier</h2><p className="mt-2 text-text-secondary">{providerLifecycleLabels[profile.lifecycleStatus]}</p></Card>
+          <Card><h2 className="font-semibold">Toelatingsdossier</h2><p className="mt-2 text-text-secondary">{profile.lifecycleStatus === 'DRAFT' ? 'Concept voor beoordeling' : providerLifecycleLabels[profile.lifecycleStatus]}</p></Card>
           <Card><h2 className="font-semibold">Selecteerbaarheid</h2><p className="mt-2 text-text-secondary">{providerSelectabilityLabels[profile.selectabilityStatus]}</p></Card>
           <Card><h2 className="font-semibold">Credits</h2><p className="mt-2 text-text-secondary">{dashboard.creditAccount?.availableBalance ?? 0} beschikbaar · {dashboard.creditAccount?.reservedBalance ?? 0} gereserveerd</p><Link className="mt-3 inline-block underline" href="/credits">Bekijk mutaties</Link></Card>
         </div>
+        <SuitableAssignments assignments={dashboard.suitableAssignments} canReceiveAssignments={dashboard.canReceiveAssignments} />
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Uitnodigingen</h2><LinkButton href="/uitnodigingen" variant="outline">Alle uitnodigingen</LinkButton></div>
           <ul className="mt-4 divide-y divide-border">

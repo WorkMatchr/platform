@@ -68,9 +68,10 @@ export async function getMarketplaceDashboard(userId: string, organizationId: st
   ) {
     const providerProfileId = membership.organization.providerProfile.id
     return prisma.$transaction(async tx => {
-      const allowed = await currentMarketplaceProjections(tx, [{ providerProfileId, organizationId }], new Date())
+      const now = new Date()
+      const allowed = await currentMarketplaceProjections(tx, [{ providerProfileId, organizationId }], now)
       const projectionId = allowed.get(providerProfileId)
-      const [invitations, quotes, creditAccount, notifications] = await Promise.all([
+      const [invitations, quotes, creditAccount, notifications, availableInvitations] = await Promise.all([
         allowed.has(providerProfileId) ? tx.providerInvitation.findMany({ where: { providerOrganizationId: organizationId, matchCandidate: { projectionId } }, orderBy: { invitedAt: 'desc' }, take: 20, select: { id: true, assignmentId: true, providerProfileId:true,snapshot:true,matchRun:{select:{assignmentSnapshot:true}},status: true, deadlineAt: true, creditCost: true, invitedAt: true } }) : [],
         allowed.has(providerProfileId) ? tx.quote.findMany({ where: { providerOrganizationId: organizationId, participation: { invitation: { matchCandidate: { projectionId } } } }, orderBy: { updatedAt: 'desc' }, take: 20, select: { id: true, assignmentId: true, status: true, version: true, submittedAt: true, updatedAt: true } }) : [],
         tx.creditTransaction.findMany({
@@ -78,10 +79,34 @@ export async function getMarketplaceDashboard(userId: string, organizationId: st
           select: { totalDelta: true, reservedDelta: true },
         }),
         getMarketplaceNotifications(userId, 10, tx),
+        projectionId ? tx.providerInvitation.findMany({
+          where: { providerOrganizationId: organizationId, providerProfileId,
+            matchCandidate: { projectionId }, status: 'INVITED', deadlineAt: { gt: now },
+            assignment: { status: { in: ['MATCHING', 'AWAITING_RESPONSES', 'IN_SELECTION'] } } },
+          orderBy: [{ deadlineAt: 'asc' }, { id: 'asc' }],
+          select: { id: true, assignmentId: true, providerProfileId: true, snapshot: true,
+            creditCost: true, deadlineAt: true, matchRun: { select: { assignmentSnapshot: true } },
+            assignment: { select: { id: true, requestId: true, title: true,
+              primarySpecialism: { select: { name: true } }, sector: { select: { name: true } },
+              employeeCount: true, desiredStartDate: true, responseDeadline: true,
+              locationCity: true, locationProvince: true, locationRegion: true, locationCount: true,
+              allowsRemoteWork: true, maxSelections: true } } },
+        }) : [],
       ])
       const visible=[]
       for(const inv of invitations) if(inv.status!=='INVITED' || await visibleScopedInvitation(tx,inv,new Date())) {visible.push({id:inv.id,assignmentId:inv.assignmentId,status:inv.status,deadlineAt:inv.deadlineAt,creditCost:inv.creditCost,invitedAt:inv.invitedAt})}
-      return { kind: 'PROVIDER' as const, membership, providerProfileId, invitations:visible, quotes, creditAccount: deriveCreditBalance(creditAccount), notifications }
+      const suitableAssignments = []
+      for (const invitation of availableInvitations) {
+        if (!await visibleScopedInvitation(tx, invitation, now)) continue
+        const price = readInvitationPrice(invitation)
+        const stored = invitation.snapshot as { preview?: unknown }
+        const preview = price.priceSnapshot
+          ? assignmentPreviewSchema.parse(stored.preview)
+          : toAssignmentPreview(invitation.assignment, price.credits)
+        if (preview.priceCredits !== price.credits) throw new MarketplaceServiceError('INVALID_STATE')
+        suitableAssignments.push({ id: invitation.id, deadlineAt: invitation.deadlineAt, preview })
+      }
+      return { kind: 'PROVIDER' as const, membership, providerProfileId, canReceiveAssignments: Boolean(projectionId), suitableAssignments, invitations:visible, quotes, creditAccount: deriveCreditBalance(creditAccount), notifications }
     }, { isolationLevel: 'RepeatableRead' })
   }
 

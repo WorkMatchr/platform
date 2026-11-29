@@ -40,3 +40,26 @@ De route `/organisatie/gebruikers` gebruikt uitsluitend de server-side gevalidee
 De bestaande vooraf bekende legacy User met twee tenantmemberships is niet automatisch gewijzigd. Die situatie blijft een expliciete migratieblocker; de uitzondering staat alleen bestaande relaties toe en kan nooit een nieuw tweede membership creëren.
 
 OWNER en bevoegde ADMIN kunnen vanaf `/organisatie/gebruikers` nieuwe gebruikers voor dezelfde tenant uitnodigen. Iedere uitnodiging maakt een afzonderlijke User, Better Auth-credential en membership met append-only audittrail. OWNER kan MEMBER of ADMIN kiezen; ADMIN alleen MEMBER. De genodigde gebruikt één link **Account activeren**, kiest daar een persoonlijk wachtwoord en wordt na activatie direct ingelogd. Uitnodigingen naar de platformorganisatie en koppeling van een bestaand account uit een andere tenant worden geweigerd.
+
+
+### Bedrijfsprofiel en toelating tot passende opdrachten
+
+De vier vereiste bedrijfsprofielonderdelen (bedrijfsgegevens, diensten en specialismen,
+sectorervaring en werkgebied) bepalen de profielvoltooiing. Een score van 100% is geen
+zakelijke toelating. Via **Bedrijfsprofiel → Toelating en beoordeling** kan een eigenaar
+of beheerder de bestaande indieningsprocedure gebruiken. Beoordeling, actuele
+kwalificaties en de vertrouwde matchingprojectie blijven afzonderlijke voorwaarden.
+Individuele personeelsdossiers zijn geen aanvullende algemene onboardingvoorwaarde.
+Bestaande wettelijke dienstgebonden vereisten en blokkades blijven gelden.
+
+Het professionaldashboard onderscheidt ontbrekende profielgegevens, nog niet ingediend,
+lopende beoordeling, herstelpunten en ontbrekende actuele toelating. Het historische
+veld `ProviderProfile.isAvailable` is geen voorwaarde van de huidige matchingketen;
+beschikbaarheid voor een concrete uitnodiging wordt per opdracht bepaald.
+
+**Passende opdrachten** toont uitsluitend nog openstaande, niet verlopen uitnodigingen
+voor de actieve organisatie en de actuele toegelaten projectie. De bestaande scopecontrole
+blijft van toepassing. Publicatie alleen maakt een opdracht hier niet zichtbaar: daarvoor
+zijn matching en een uitnodiging nodig. De kaarten gebruiken de bestaande afgeschermde
+opdrachtsamenvatting; volledige inhoud blijft achter de bestaande ontgrendeling.
+Dashboardlezen maakt geen uitnodiging of creditmutatie aan.
