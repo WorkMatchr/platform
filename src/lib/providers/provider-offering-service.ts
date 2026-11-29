@@ -1,3 +1,4 @@
+import { refreshOrganizationAdmission } from './organization-admission-projection'
 import { z } from 'zod'
 import type { Prisma } from '@/generated/prisma/client'
 import { getPrisma } from '@/lib/prisma'
@@ -123,7 +124,9 @@ export async function saveProviderOffering(userId: string, profileId: string, ra
         const wrote = row.kind === 'sector' ? await writeSector(tx, profileId, row) : row.kind === 'service' ? await writeService(tx, profileId, row) : await writeArea(tx, profileId, row)
         changed ||= wrote
       }
-      return changed ? reserveProviderVersion(tx, profileId, profile.version) : profile.version
+      const version = changed ? await reserveProviderVersion(tx, profileId, profile.version) : profile.version
+      await refreshOrganizationAdmission(tx, profileId, userId)
+      return version
     }, { isolationLevel: 'Serializable', timeout: 20000 })
   } catch (error) {
     if (error && typeof error === 'object' && 'code' in error && ['P2034', 'P2025'].includes(String(error.code))) conflict()

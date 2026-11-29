@@ -1,3 +1,4 @@
+import { assessOrganizationAdmission } from '@/lib/providers/organization-admission'
 import type { Prisma } from '@/generated/prisma/client'
 import { hashProviderJson } from '@/lib/providers/provider-canonical-json'
 import { decisionHistory, qualificationAt } from '@/lib/providers/provider-effective-qualification'
@@ -223,6 +224,7 @@ export async function checkRunScope(tx: Tx, id: string, snapshot: Prisma.JsonVal
   return scope
 }
 export async function scopedCapabilities(tx: Tx, profileId: string, scope: Scope, at: Date) {
+  if ((await assessOrganizationAdmission(tx, profileId, at)).reasons.length) return []
   const caps = await tx.providerCapability.findMany({
     where: { providerProfileId: profileId, status: 'ACTIVE' },
     select: {
@@ -246,7 +248,7 @@ export async function scopedCapabilities(tx: Tx, profileId: string, scope: Scope
   })
   return caps.flatMap((cap) => {
     const rev = cap.revisions[0],
-      current = qualificationAt(cap.qualificationDecisions, profileId, at).current
+      qualification = qualificationAt(cap.qualificationDecisions, profileId, at)
     if (
       !rev ||
       rev.version !== cap.version ||
@@ -255,9 +257,7 @@ export async function scopedCapabilities(tx: Tx, profileId: string, scope: Scope
       (rev.validUntil && rev.validUntil <= at) ||
       (rev.specialismTerm &&
         (!rev.specialismTerm.isActive || rev.specialismTerm.version.status !== 'PUBLISHED')) ||
-      !current ||
-      !scope.configId ||
-      cap.qualificationDecisions.find((d) => d.id === current.id)?.requirementConfigId !== scope.configId
+      !scope.configId || (qualification.started && !qualification.current)
     )
       return []
     return [rev.specialismTerm?.code ?? null]

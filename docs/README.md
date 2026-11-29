@@ -1,5 +1,7 @@
 # Documentatie WorkMatchr
 
+- [Eenvoudige professionalonboarding V3](professional-onboarding-v3.md)
+
 - [Platformbeheer V2 — geïntegreerde correctierelease](platformbeheer-v2-release.md)
 
 - [Terminologie en platformbeheernavigatie](admin-terminology-navigation.md)

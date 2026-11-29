@@ -69,7 +69,7 @@ export function ActivateAccountForm({
       setMessage('Uw account is geactiveerd. Log in om verder te gaan.')
       return
     }
-    window.location.assign('/dashboard')
+    window.location.assign('/start')
   }
 
   return (

@@ -29,7 +29,7 @@ it.each([false, true])('login stuurt expliciete rememberMe=%s; checkbox is stand
   fireEvent.change(screen.getByLabelText('Wachtwoord'), { target: { value: 'Synthetic fixture only 472!' } })
   fireEvent.submit(screen.getByRole('button', { name: 'Inloggen' }).closest('form')!)
   await waitFor(() => expect(mocks.login).toHaveBeenCalledWith(expect.objectContaining({ rememberMe: remember })))
-  await waitFor(() => expect(assign).toHaveBeenCalledWith('/dashboard'))
+  await waitFor(() => expect(assign).toHaveBeenCalledWith('/start'))
 })
 it('accountactivatie gebruikt dezelfde veilige standaard', async () => {
   render(<ActivateAccountForm token="synthetic-activation-fixture" email="activation@example.invalid" />)

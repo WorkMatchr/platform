@@ -73,7 +73,7 @@ export function evaluateMatchingCandidate(
       matched: true,
       points: MARKETPLACE_WEIGHTS.capabilities,
       possible: MARKETPLACE_WEIGHTS.capabilities,
-      explanation: 'De gevraagde dienstverlening is gecontroleerd aanwezig.',
+      explanation: 'De organisatie heeft de gevraagde dienstverlening geselecteerd.',
     },
   ]
   if (assignment.sectorCode) {
@@ -83,7 +83,7 @@ export function evaluateMatchingCandidate(
       matched,
       points: matched ? MARKETPLACE_WEIGHTS.sectorFit : 0,
       possible: MARKETPLACE_WEIGHTS.sectorFit,
-      explanation: matched ? 'Er is gecontroleerde ervaring in uw sector.' : 'Er is geen gecontroleerde sectorspecifieke ervaring.',
+      explanation: matched ? 'De organisatie heeft uw sector geselecteerd.' : 'De organisatie heeft uw sector niet geselecteerd.',
     })
   }
   factors.push({

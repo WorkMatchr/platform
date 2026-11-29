@@ -29,15 +29,15 @@ export function ProviderCompleteness({ assessment }: { assessment: ProviderCompl
           if (!status || !['ORGANIZATION', 'CAPABILITIES', 'SECTOR_EXPERIENCE', 'WORK_AREA'].includes(section)) return null
           return <li key={section} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
             {status !== 'NOT_APPLICABLE'
-              ? <Link href={providerSectionDetails[section].routeHint} className="font-semibold underline">{providerDossierSectionLabels[section]}</Link>
-              : <span>{providerDossierSectionLabels[section]}</span>}
+              ? <Link href={providerSectionDetails[section].routeHint} className="font-semibold underline">{section === 'SECTOR_EXPERIENCE' ? 'Sectoren' : providerDossierSectionLabels[section]}</Link>
+              : <span>{section === 'SECTOR_EXPERIENCE' ? 'Sectoren' : providerDossierSectionLabels[section]}</span>}
             <span className="text-sm">{sectionLabels[status]}</span>
             {reason?.code === 'TERMS_NOT_CONFIGURED' && <span className="w-full text-sm">Platformbeheer moet de verplichte verklaringen beschikbaar stellen.</span>}
             {reason?.code === 'EVIDENCE_UNAVAILABLE' && <span className="w-full text-sm">Er ontbreekt gecontroleerd bewijs. Bekijk bij Bewijsstukken welke aanlevermogelijkheden beschikbaar zijn.</span>}
           </li>
         })}
       </ul>
-      <p className="mt-5 border-t border-border pt-4 text-sm text-text-secondary">Dit percentage geeft alleen aan hoeveel verplichte dossieronderdelen zijn ingevuld. Het zegt niets over goedkeuring, kwaliteit of geschiktheid voor opdrachten.</p>
+      <p className="mt-5 border-t border-border pt-4 text-sm text-text-secondary">Dit percentage geeft alleen aan hoeveel bedrijfsprofielonderdelen zijn ingevuld. Het zegt niets over goedkeuring, kwaliteit of geschiktheid voor opdrachten.</p>
     </Card>
   )
 }

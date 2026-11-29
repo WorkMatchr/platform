@@ -1280,6 +1280,7 @@ enum KnowledgeAuditEventType {
 }
 
 model User {
+  startPage String @default("ORGANIZATION") @db.VarChar(20)
   pilotAssignments LearningPilotAssignment[]
   assignmentEmailEnabled Boolean @default(true)
   simpleAdviceIntakeRevisions IntakeSimpleAdviceRevision[]

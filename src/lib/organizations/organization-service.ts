@@ -1,3 +1,4 @@
+import { refreshOrganizationAdmission } from '@/lib/providers/organization-admission-projection'
 import type { Prisma } from '@/generated/prisma/client'
 import { organizationOnboarding } from '@/lib/providers/provider-onboarding-cohort'
 import { getPrisma } from '@/lib/prisma'
@@ -167,5 +168,7 @@ export async function updateOrganization(userId: string, organizationId: string,
         isPrimary: true,
       },
     })
-  })
+    const profile = await transaction.providerProfile.findUnique({ where: { organizationId }, select: { id: true } })
+    if (profile) await refreshOrganizationAdmission(transaction, profile.id, userId)
+  }, { isolationLevel: 'Serializable', timeout: 20000 })
 }

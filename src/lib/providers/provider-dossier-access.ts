@@ -1,6 +1,8 @@
 import type { Prisma, ProviderDossierSection } from '@/generated/prisma/client'
 import { ProviderServiceError } from './provider-errors'
 
+const organizationSections: ProviderDossierSection[] = ['ORGANIZATION', 'CAPABILITIES', 'SECTOR_EXPERIENCE', 'WORK_AREA']
+
 const activeStatuses = ['SUBMITTED', 'UNDER_REVIEW', 'ADDITIONAL_INFORMATION_REQUIRED'] as const
 
 export async function requireProviderSectionEditable(
@@ -8,6 +10,7 @@ export async function requireProviderSectionEditable(
   providerProfileId: string,
   section: ProviderDossierSection,
 ) {
+  if (organizationSections.includes(section)) return
   const submission = await transaction.providerDossierSubmission.findFirst({
     where: { providerProfileId, status: { in: [...activeStatuses] } },
     select: {
@@ -39,7 +42,7 @@ export async function getProviderEditableSections(
     },
   })
   if (!submission) return ['ORGANIZATION', 'CAPABILITIES', 'SECTOR_EXPERIENCE', 'WORK_AREA', 'PROFESSIONALS', 'QUALIFICATIONS', 'INSURANCE', 'EVIDENCE', 'DECLARATIONS']
-  if (submission.status !== 'ADDITIONAL_INFORMATION_REQUIRED') return []
-  return [...new Set(submission.reviewCases[0]?.findings.map((finding) => finding.section) ?? [])]
+  if (submission.status !== 'ADDITIONAL_INFORMATION_REQUIRED') return organizationSections
+  return [...new Set([...organizationSections, ...(submission.reviewCases[0]?.findings.map((finding) => finding.section) ?? [])])]
     .filter((section) => section !== 'CAPACITY')
 }

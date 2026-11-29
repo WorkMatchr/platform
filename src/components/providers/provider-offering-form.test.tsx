@@ -37,3 +37,16 @@ it('biedt een lid geen bewerkbare selecties aan', () => {
   expect(screen.queryByRole('button', { name: 'Wijzigingen opslaan' })).toBeNull()
   expect(screen.getByRole('searchbox').closest('fieldset')?.disabled).toBe(true)
 })
+
+it('verbergt jaren en afstanden zonder historische waarden te verwijderen', async () => {
+ const sector = { id: 'sector', label: 'Zorg' }, area = { id: 'region', code: 'DRENTHE', label: 'Drenthe' }
+ const data = { ...initial, sectors: [sector], areas: [area], rows: [{ ...catalogRow('sector', sector), recordId: 'historic-sector', selected: true, years: 12 }, { ...catalogRow('area', area), recordId: 'historic-area', selected: true, years: 45 }] }
+ const save = vi.fn().mockResolvedValue({ data })
+ render(<ProviderOfferingForm initial={data} save={save} />)
+ expect(screen.queryByRole('spinbutton')).toBeNull()
+ fireEvent.click(screen.getByRole('checkbox', { name: 'Zorg' }))
+ fireEvent.click(screen.getByRole('checkbox', { name: 'Drenthe' }))
+ fireEvent.click(screen.getByRole('button', { name: 'Wijzigingen opslaan' }))
+ await waitFor(() => expect(save).toHaveBeenCalledOnce())
+ expect(save.mock.calls[0][1].changes.map((row: { years: number }) => row.years)).toEqual([12,45])
+})

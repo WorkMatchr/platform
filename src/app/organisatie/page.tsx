@@ -1,3 +1,4 @@
+import { OrganizationOnboarding } from '@/components/providers/organization-onboarding'
 import type { Metadata } from 'next'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -21,6 +22,7 @@ const statusLabels = { PENDING: 'In afwachting', ACTIVE: 'Actief', SUSPENDED: 'G
 export default async function OrganizationPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { activeMembership, user } = await requireOrganizationMembership()
   const organization = activeMembership.organization
+  if (user.accountType === 'PROFESSIONAL' && organization.providerProfile && ['PROVIDER', 'BOTH'].includes(organization.organizationType)) return <Section spacing="compact"><OrganizationOnboarding profileId={organization.providerProfile.id} canManage={['OWNER', 'ADMIN'].includes(activeMembership.role)} /></Section>
   const location = organization.locations.find((item) => item.isPrimary) ?? organization.locations[0]
   const manageable = canManageOrganization(activeMembership.role, activeMembership.status, organization.status)
   const query = await searchParams

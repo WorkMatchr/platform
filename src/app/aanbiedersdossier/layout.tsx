@@ -6,11 +6,10 @@ import { requireProviderDossierContext } from '@/lib/providers/provider-onboardi
 import type { ProviderDossierSection } from '@/generated/prisma/client'
 
 const groups: Array<{ label: string; href: string; matchPaths: string[]; sections: ProviderDossierSection[] | null }> = [
-  { label: 'Overzicht', href: '/aanbiedersdossier', matchPaths: ['/aanbiedersdossier'], sections: [] },
-  { label: 'Toelating en beoordeling', href: '/aanbiedersdossier/controleren', matchPaths: ['/aanbiedersdossier/controleren'], sections: null },
+  { label: 'Organisatie', href: '/organisatie', matchPaths: ['/organisatie'], sections: [] },
   { label: 'Bedrijfspresentatie (optioneel)', href: '/aanbiedersdossier/profiel', matchPaths: ['/aanbiedersdossier/profiel', '/aanbiedersdossier/voorvertoning'], sections: null },
   { label: 'Bedrijfsgegevens', href: '/aanbiedersdossier/bedrijfsgegevens', matchPaths: ['/aanbiedersdossier/bedrijfsgegevens'], sections: ['ORGANIZATION'] },
-  { label: 'Diensten, sectorervaring en werkgebied', href: '/aanbiedersdossier/diensten-en-ervaring', matchPaths: ['/aanbiedersdossier/diensten-en-ervaring', '/aanbiedersdossier/diensten', '/aanbiedersdossier/sectorervaring', '/aanbiedersdossier/werkgebied'], sections: ['CAPABILITIES', 'SECTOR_EXPERIENCE', 'WORK_AREA'] },
+  { label: 'Sectoren, diensten en werkgebieden', href: '/aanbiedersdossier/diensten-en-ervaring', matchPaths: ['/aanbiedersdossier/diensten-en-ervaring', '/aanbiedersdossier/diensten', '/aanbiedersdossier/sectorervaring', '/aanbiedersdossier/werkgebied'], sections: ['CAPABILITIES', 'SECTOR_EXPERIENCE', 'WORK_AREA'] },
 ]
 
 export default async function ProviderDossierLayout({ children }: { children: ReactNode }) {

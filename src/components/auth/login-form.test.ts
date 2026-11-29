@@ -9,7 +9,7 @@ describe('loginnavigatie zonder 2FA', () => {
     const source = read('src/components/auth/login-form.tsx')
 
     expect(source).toContain('authClient.signIn.email')
-    expect(source).toContain("getSafeReturnUrl(result.data.returnTo, '/dashboard')")
+    expect(source).toContain("getSafeReturnUrl(result.data.returnTo, '/start')")
     expect(source).toContain('window.location.assign(destination)')
     expect(source).not.toMatch(/twoFactor|tweestapsverificatie|totp|backupcode/i)
   })

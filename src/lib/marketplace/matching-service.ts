@@ -177,9 +177,7 @@ export async function runMarketplaceMatching(input: {
         invalidation: null,
         providerProfile: {
           archivedAt: null,
-          lifecycleStatus: 'QUALIFIED',
           readinessStatus: 'READY',
-          platformQualificationStatus: 'QUALIFIED',
           selectabilityStatus: 'SELECTABLE',
           organization: { status: 'ACTIVE', organizationType: { in: ['PROVIDER', 'BOTH'] } },
           blocks: { none: { release: null } },

@@ -1,7 +1,6 @@
-import { currentApprovedQualificationBasis } from './provider-dossier-service'
-import { profileDecisionHistory, profileQualificationAt } from './provider-effective-qualification'
+import { assessOrganizationAdmission } from './organization-admission'
+import { profileDecisionHistory } from './provider-effective-qualification'
 import type { Prisma } from '@/generated/prisma/client'
-import { assessProviderDossierCompletenessInTransaction } from './provider-dossier-completeness'
 
 type Candidate = { providerProfileId: string; organizationId: string; projectionId?: string }
 
@@ -30,13 +29,8 @@ export async function currentMarketplaceProjections(
     const projection = profile.trustedProjections[0]
     if (!projection || projection.sourceVersion !== profile.version ||
         (candidate.projectionId && candidate.projectionId !== projection.id)) continue
-    const qualification = profileQualificationAt(profile, at)
-    const basisId = qualification.platform?.dossierCandidateId
-    if (qualification.adverse || !basisId || !qualification.allServicesQualified ||
-        profile.lifecycleStatus !== 'QUALIFIED' || profile.platformQualificationStatus !== 'QUALIFIED' ||
-        profile.readinessStatus !== 'READY' || profile.selectabilityStatus !== 'SELECTABLE') continue
-    if (!await currentApprovedQualificationBasis(tx, profile.id, basisId) ||
-        !(await assessProviderDossierCompletenessInTransaction(tx, profile.id, at)).isSubmittable) continue
+    const assessment = await assessOrganizationAdmission(tx, profile.id, at)
+    if (assessment.reasons.length) continue
     allowed.set(profile.id, projection.id)
   }
   return allowed

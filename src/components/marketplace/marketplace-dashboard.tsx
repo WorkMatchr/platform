@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card'
 import { LinkButton } from '@/components/ui/link-button'
 import { presentAssignmentStatus } from '@/lib/assignments/assignment-presentation'
 import { presentInvitationStatus } from '@/lib/marketplace/marketplace-presentation'
-import { providerLifecycleLabels, providerSelectabilityLabels } from '@/lib/providers/provider-dossier-presentation'
+
 
 export function MarketplaceDashboard({ dashboard }: { dashboard: MarketplaceDashboardView }) {
   if (dashboard.kind === 'PLATFORM') {
@@ -22,15 +22,19 @@ export function MarketplaceDashboard({ dashboard }: { dashboard: MarketplaceDash
     )
   }
   if (dashboard.kind === 'PROVIDER') {
-    const profile = dashboard.membership.organization.providerProfile!
     return (
       <div className="space-y-6">
         <div className="grid gap-5 md:grid-cols-3">
-          <Card><h2 className="font-semibold">Toelatingsdossier</h2><p className="mt-2 text-text-secondary">{profile.lifecycleStatus === 'DRAFT' ? 'Concept voor beoordeling' : providerLifecycleLabels[profile.lifecycleStatus]}</p></Card>
-          <Card><h2 className="font-semibold">Selecteerbaarheid</h2><p className="mt-2 text-text-secondary">{providerSelectabilityLabels[profile.selectabilityStatus]}</p></Card>
+          <Card><h2 className="font-semibold">Bedrijfsprofiel</h2><p className="mt-2">{dashboard.canReceiveAssignments ? 'In aanmerking voor passende opdrachten' : 'Controleer uw bedrijfsgegevens en eventuele voorwaarden'}</p><Link href="/organisatie" className="underline">Organisatie bekijken</Link></Card>
+          <Card><h2 className="font-semibold">Passende opdrachten</h2><span className="mt-2 inline-flex rounded-full bg-brand-primary-subtle px-3 py-1 font-bold" aria-label={`${dashboard.suitableAssignments.length} passende opdrachten`}>{dashboard.suitableAssignments.length}</span></Card>
           <Card><h2 className="font-semibold">Credits</h2><p className="mt-2 text-text-secondary">{dashboard.creditAccount?.availableBalance ?? 0} beschikbaar · {dashboard.creditAccount?.reservedBalance ?? 0} gereserveerd</p><Link className="mt-3 inline-block underline" href="/credits">Bekijk mutaties</Link></Card>
         </div>
         <SuitableAssignments assignments={dashboard.suitableAssignments} canReceiveAssignments={dashboard.canReceiveAssignments} />
+        {(['Offertes', 'Gegunde opdrachten'] as const).map(title => <Card key={title}>
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <ul>{dashboard.quotes.filter(quote => title === 'Gegunde opdrachten' ? quote.status === 'AWARDED' : quote.status !== 'AWARDED').map(quote => <li key={quote.id} className="py-3"><Link className="underline" href={`/offertes/${quote.id}`}>{title === 'Gegunde opdrachten' ? 'Gegunde opdracht bekijken' : 'Offerte bekijken'}</Link></li>)}</ul>
+          {!dashboard.quotes.some(quote => title === 'Gegunde opdrachten' ? quote.status === 'AWARDED' : quote.status !== 'AWARDED') && <p className="mt-3">{title === 'Gegunde opdrachten' ? 'Er zijn nog geen gegunde opdrachten.' : 'Er zijn nog geen offertes.'}</p>}
+        </Card>)}
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Uitnodigingen</h2><LinkButton href="/uitnodigingen" variant="outline">Alle uitnodigingen</LinkButton></div>
           <ul className="mt-4 divide-y divide-border">

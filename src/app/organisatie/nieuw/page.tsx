@@ -1,3 +1,4 @@
+import { OrganizationOnboardingSteps } from '@/components/providers/organization-onboarding-steps'
 import type { Metadata } from 'next'
 import { createOrganizationAction } from '@/app/organisatie/actions'
 import { OrganizationForm } from '@/components/organizations/organization-form'
@@ -16,5 +17,6 @@ export default async function NewOrganizationPage() {
   const user = await requireUser()
   if (!user.accountType) redirect('/account')
   const sectors = await getOrganizationSectorOptions()
-  return <Section spacing="compact" containerSize="narrow"><div className="mb-8"><Heading as="h1" size="h2">Vertel ons over uw organisatie</Heading><Text className="mt-3 max-w-2xl text-text-secondary">Met deze gegevens richten wij uw WorkMatchr-omgeving in. Verplichte velden zijn gemarkeerd met een ster.</Text></div><Card><OrganizationForm action={createOrganizationAction} fixedOrganizationType={organizationTypeForAccountType(user.accountType)} mode="create" sectors={sectors} /></Card></Section>
+  const professional = user.accountType === 'PROFESSIONAL'
+  return <Section spacing="compact" containerSize="narrow"><div className="mb-8"><Heading as="h1" size="h2">{professional ? 'Uw organisatie' : 'Vertel ons over uw organisatie'}</Heading><Text className="mt-3 max-w-2xl text-text-secondary">{professional ? 'Vier onderdelen maken uw bedrijfsprofiel compleet. Begin met uw bedrijfsgegevens; daarna kiest u sectoren, diensten en werkgebieden.' : 'Met deze gegevens richten wij uw WorkMatchr-omgeving in. Verplichte velden zijn gemarkeerd met een ster.'}</Text></div>{professional && <div className="mb-6"><OrganizationOnboardingSteps organizationExists={false} /></div>}<Card id="bedrijfsgegevens"><OrganizationForm action={createOrganizationAction} fixedOrganizationType={organizationTypeForAccountType(user.accountType)} mode="create" sectors={sectors} /></Card></Section>
 }

@@ -66,10 +66,7 @@ export function ProviderOfferingForm({ initial, save }: { initial: Offering; sav
       </label>
       {row.recordId && !original?.selected && <p className="text-sm text-text-secondary">Gearchiveerd{editable ? ' · selecteer om te herstellen' : ''}</p>}
       {row.selected && <div className="mt-2 space-y-3">
-        {row.kind === 'sector' || row.kind === 'area' ? <label className="block text-sm">{row.kind === 'sector' ? 'Jaren ervaring (optioneel)' : 'Maximale reisafstand in km (optioneel)'}
-          <input type="number" min="0" max={row.kind === 'sector' ? 80 : 1000} step="1" className={field} value={row.years ?? ''}
-            onChange={event => patch({ years: event.target.value === '' ? null : event.target.valueAsNumber })} />
-        </label> : <>
+        {row.kind === 'service' && <>
           {row.recordId && !original?.termId && <label className="block text-sm">Dienst koppelen
             <select className={field} value={row.termId ?? ''} onChange={event => patch({ termId: event.target.value || null })}>
               <option value="">Nog geen dienst gekoppeld</option>
@@ -84,9 +81,9 @@ export function ProviderOfferingForm({ initial, save }: { initial: Offering; sav
   }
 
   return <form className="space-y-5" onSubmit={event => { event.preventDefault(); submit() }}>
-    {(['service', 'sector', 'area'] as const).map(kind => {
+    {(['sector', 'service', 'area'] as const).map(kind => {
       const sector = kind === 'sector'
-      const title = sector ? 'Sectorervaring' : kind === 'service' ? 'Diensten en specialismen' : 'Werkgebied'
+      const title = sector ? 'Sectoren' : kind === 'service' ? 'Diensten en specialismen' : 'Werkgebied'
       const editable = sector ? base.editSectors : kind === 'service' ? base.editServices : Boolean(base.editArea)
       const options = sector ? base.sectors : kind === 'service' ? base.services : (base.areas ?? [])
       const visible = rows.filter(row => row.kind === kind && (editable || row.selected))

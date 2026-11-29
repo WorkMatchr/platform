@@ -80,8 +80,7 @@ describe('gedeelde headercontext', () => {
     expect(model.navigationGroups.find((group) => group.key === 'organization')?.links).toEqual([
       { href: '/organisatie', label: 'Organisatie' },
       { href: '/organisatie/gebruikers', label: 'Medewerkers' },
-      { href: '/aanbiedersdossier', label: 'Professioneel profiel' },
-      { href: '/aanbiedersdossier/diensten-en-ervaring', label: 'Mijn dienstverlening' },
+      { href: '/aanbiedersdossier/profiel', label: 'Bedrijfspresentatie (optioneel)' },
     ])
     expect(model.navigationGroups.find((group) => group.key === 'work')?.links).toEqual(expect.arrayContaining([
       { href: '/credits', label: 'Credits & facturen' },
@@ -109,7 +108,7 @@ describe('gedeelde headercontext', () => {
   it('presenteert uitsluitend de server-side afgeleide organisatie', () => {
     const model = buildHeaderViewModel(providerContext)
     expect(model.activeOrganization?.id).toBe('provider-1')
-    expect(model.navigationGroups.flatMap((group) => group.links).some((item) => item.href === '/aanbiedersdossier')).toBe(true)
+    expect(model.navigationGroups.flatMap((group) => group.links).some((item) => item.href === '/organisatie')).toBe(true)
   })
 
   it('gebruikt bij sessievernieuwing de actuele gebruikersclaims', () => {

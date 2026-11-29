@@ -25,7 +25,7 @@ export function LoginForm({ returnTo, accessDenied }: { returnTo?: string; acces
     const response = await runAuthClientRequest(() => authClient.signIn.email({ email: result.data.email, password: result.data.password, rememberMe: result.data.rememberMe }))
     setLoading(false)
     if (response !== 'accepted') return setMessage(response === 'rate_limited' ? 'U hebt te veel pogingen gedaan. Probeer het later opnieuw.' : GENERIC_SIGN_IN_ERROR)
-    const destination = getSafeReturnUrl(result.data.returnTo, '/dashboard')
+    const destination = getSafeReturnUrl(result.data.returnTo, '/start')
     window.location.assign(destination)
   }
 

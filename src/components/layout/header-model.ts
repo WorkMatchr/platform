@@ -82,7 +82,7 @@ export function buildHeaderViewModel(
             key: 'work',
             label: 'Werk',
             links: [
-              ...(organization ? [{ href: '/dashboard', label: 'Dashboard' }] : []),
+              ...(organization ? [{ href: '/dashboard', label: supportsProviderWork ? 'Passende opdrachten' : 'Dashboard' }] : []),
               ...(supportsClientWork
                 ? [
                     { href: '/opdrachten', label: 'Opdrachten' },
@@ -113,8 +113,7 @@ export function buildHeaderViewModel(
                 ? [{ href: '/organisatie/gebruikers', label: 'Medewerkers' }] : []),
               ...(supportsProviderWork
                 ? [
-                    { href: '/aanbiedersdossier', label: 'Professioneel profiel' },
-                    { href: '/aanbiedersdossier/diensten-en-ervaring', label: 'Mijn dienstverlening' },
+                    { href: '/aanbiedersdossier/profiel', label: 'Bedrijfspresentatie (optioneel)' },
                   ]
                 : []),
             ],
