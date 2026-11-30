@@ -18,3 +18,61 @@ GET /api/maintenance/marketplace/status leest in één consistente database-tran
 6. Bij rollback eerst Vercel-dispatch afsluiten en alle actieve invocations en leases controleren. Herstel daarna de GitHub-compatibele versie en de eerdere Pi-statusbron, vervolgens de GitHub-planner. Houd het incident open totdat een werkelijk geplande run en verwerking van eventuele achterstand zijn aangetoond.
 
 Pro ondersteunt planning per minuut. Elke aanroep telt als functiegebruik. Een kwartierplanning levert 96 geplande aanroepen per dag op. [Vercel Cron-limieten](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing)
+
+## Lokale compute-optimalisatie — publicatie geblokkeerd
+
+De kandidaat wijzigt alleen de Raspberry-monitor, niet de productiecron of statusroute.
+De huidige vijfminutenaanroepen zijn in Vercel gemeten; de daadwerkelijk geïnstalleerde
+Pi-timer en eventuele lokale overrides zijn nog niet via de operator gecontroleerd.
+De meegeleverde timer start dezelfde beveiligde oneshot-service iedere minuut (UTC).
+De monitor vraagt status uitsluitend eenmaal per kwartier op, vanaf minuut 02/17/32/47.
+Dat is een geplande meting na de normale dispatch, geen bewezen completion-trigger:
+een uitzonderlijk lange dispatch kan dan nog RUNNING zijn. Geen extra polling of inhaalrun.
+Het aantal remote statusaanroepen daalt van 12 naar 4 per uur, en de vier SELECTs per
+aanroep van 48 naar 16. Transactiecontrolestatements zijn niet in deze telling opgenomen.
+
+Het private bestaande statusbestand bewaart een slotclaim vóór de HTTP-aanroep en de
+laatste geldige waarneming. Een crash, herstart of HTTP-fout veroorzaakt geen extra poging
+binnen hetzelfde slot. De bestaande systemd-service voorkomt gelijktijdige runs; start
+geen losse kopieën van het script. Een beschadigd of toekomstig cachetijdstip geeft een
+onbekende meting en vereist herstel van de lokale staat, nooit een groen resultaat.
+Tussen metingen gebruiken ouderdomsalarmen geen database: waarschuwing vanaf 24 minuten,
+kritiek vanaf 54 minuten zonder succesvol verwerkte run. Bekende fouten, backlog en
+verlopen leases blijven zichtbaar. Een mislukte statusmeting sluit een incident niet.
+De externe watchdog behoudt maximaal één succesvolle heartbeat per vijfminutenslot.
+
+**NO-GO:** nieuwe backlog, leaseproblemen of onbereikbaarheid ná een succesvolle meting
+worden pas bij de volgende kwartiermeting zichtbaar (normaal maximaal circa 15 minuten,
+voorheen circa 5 minuten; schedulervertraging kan dit verlengen). Een lokale kopie kan
+zulke nieuwe feiten niet bewijzen. Een test maakt dit verschil expliciet aantoonbaar.
+Zonder een gelijkwaardig onafhankelijk actueel foutsignaal voldoet deze kandidaat niet
+aan de opdrachtvoorwaarde dat foutdetectie niet verslechtert. Niet publiceren, en geen
+vijfminuten-databasepolling verplaatsen naar een andere route. Een onafhankelijke melding
+van dispatchuitkomsten alleen dekt bovendien tussentijds ontstane backlog niet volledig.
+
+### Voorwaardelijke publicatieprocedure
+
+1. Los eerst deze detectieblokkade op en bewijs de alarmgrenzen met synthetische scenario's.
+2. Laat de bevoegde Pi-operator `systemctl cat workmatchr-monitor.service workmatchr-monitor.timer`
+   en `systemctl list-timers workmatchr-monitor.timer` controleren. Bewaar units, drop-ins,
+   script en private alarmstaat lokaal beveiligd; lees geen credentialwaarden uit.
+3. Stop uitsluitend de monitortimer en wacht tot de oneshot klaar is. Behoud credentials,
+   alarmwachtrij, incidentidentiteit en watchdogconfiguratie. Installeer daarna alleen het
+   geteste script en de timer; controleer conflicterende timer-overrides vóór herladen.
+4. Valideer met `systemd-analyze verify`, `systemctl daemon-reload` en start de timer.
+   Geen Vercel-deployment, cron-/firewallwijziging of databasewijziging nodig.
+5. Bewijs vier statusrequests per uur, lokale alarmticks en watchdogontvangst. Bij een
+   afwijking: monitortimer stoppen, vorige script/timer terugzetten en herladen; behoud
+   actuele incidenten en pending notificaties. Verwijder geen alarmstaat bij terugkeer.
+6. Observeer na toegestane publicatie minstens drie representatieve dagen de bestaande
+   Neon-start/suspendoperaties en CU-tellers. Meet monitoring met control-plane metadata,
+   niet met nieuwe periodieke SQL-verzoeken. Extrapoleer met gebruikersverkeer en pieken;
+   rapporteer onder 100 CU-uur alleen als die metingen dat ondersteunen.
+
+Geen productiepublicatie of meerdaagse besparingsclaim is met deze lokale wijziging bewezen.
+
+Lokaal bewijs: 22/22 monitortests PASS (inclusief de test die de detectiebeperking
+aantoont), lint PASS met vier bestaande waarschuwingen buiten deze wijziging,
+productiebuild inclusief TypeScript PASS. Alle HTTP-, provider- en alarmantwoorden
+in de tests zijn synthetisch. De applicatiebron, Prisma-migraties en `vercel.json`
+zijn gelijk aan productiecommit `231507cf43bcc5de99060f861f830596e11e8f41`.
