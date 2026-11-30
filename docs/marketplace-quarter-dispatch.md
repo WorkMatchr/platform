@@ -41,18 +41,19 @@ kritiek vanaf 54 minuten zonder succesvol verwerkte run. Bekende fouten, backlog
 verlopen leases blijven zichtbaar. Een mislukte statusmeting sluit een incident niet.
 De externe watchdog behoudt maximaal Ã©Ã©n succesvolle heartbeat per vijfminutenslot.
 
-**NO-GO:** nieuwe backlog, leaseproblemen of onbereikbaarheid nÃ¡ een succesvolle meting
-worden pas bij de volgende kwartiermeting zichtbaar (normaal maximaal circa 15 minuten,
-voorheen circa 5 minuten; schedulervertraging kan dit verlengen). Een lokale kopie kan
-zulke nieuwe feiten niet bewijzen. Een test maakt dit verschil expliciet aantoonbaar.
-Zonder een gelijkwaardig onafhankelijk actueel foutsignaal voldoet deze kandidaat niet
-aan de opdrachtvoorwaarde dat foutdetectie niet verslechtert. Niet publiceren, en geen
-vijfminuten-databasepolling verplaatsen naar een andere route. Een onafhankelijke melding
-van dispatchuitkomsten alleen dekt bovendien tussentijds ontstane backlog niet volledig.
+**Product Owner-besluit 30 november 2026:** de detectievertraging voor nieuwe
+backlog, leaseproblemen of onbereikbaarheid is expliciet geaccepteerd. Deze worden
+pas bij de volgende kwartiermeting zichtbaar (normaal maximaal circa 15 minuten,
+voorheen circa 5 minuten; schedulervertraging kan dit verlengen). Dit is geen
+bewijs van gelijkwaardige vijfminutendetectie. Bekende fouten en ouderdomsalarmen
+blijven iedere minuut lokaal beoordeeld. De bestaande dispatch, authenticatie,
+idempotentie, alarmen en financiële verwerking blijven ongewijzigd.
 
 ### Voorwaardelijke publicatieprocedure
 
-1. Los eerst deze detectieblokkade op en bewijs de alarmgrenzen met synthetische scenario's.
+1. Verifieer productie-identiteit en dat uitsluitend deze monitorwijziging wordt geïnstalleerd.
+   Het bestaande bewijs van 22 monitortests, lint en build blijft geldig bij ongewijzigde code.
+   De expliciet geaccepteerde detectievertraging is geen resterende publicatieblokkade.
 2. Laat de bevoegde Pi-operator `systemctl cat workmatchr-monitor.service workmatchr-monitor.timer`
    en `systemctl list-timers workmatchr-monitor.timer` controleren. Bewaar units, drop-ins,
    script en private alarmstaat lokaal beveiligd; lees geen credentialwaarden uit.
