@@ -30,7 +30,8 @@ export default async function DashboardPage() {
     })
   const dossier = dashboard.kind === 'PROVIDER'
     ? await getProviderDossierDashboard(user.id, dashboard.providerProfileId) : null
-  const admission = dossier ? await getPrisma().$transaction(tx => assessOrganizationAdmission(tx, dossier.providerProfileId), { isolationLevel: 'RepeatableRead' }) : null
+  // Informational read only; actual selection retains its transactional recheck.
+  const admission = dossier ? await assessOrganizationAdmission(getPrisma(), dossier.providerProfileId) : null
   const assessment = dossier?.completeness
   const contextLabel = activeMembership ? ` bij ${activeMembership.organization.name}` : ' binnen WorkMatchr-beheer'
   return <Section spacing="compact"><Heading as="h1" size="h2">Dashboard</Heading><p className="mt-3 mb-8 text-text-secondary">Uw actuele acties en marktprocessen{contextLabel}.</p>{assessment && <div className="mb-8">

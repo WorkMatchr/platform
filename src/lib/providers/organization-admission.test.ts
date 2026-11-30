@@ -15,7 +15,22 @@ describe('organization onboarding admission', () => {
  it.each(['REJECTED', 'SUSPENDED', 'EXPIRED'])('retains explicit qualification restriction %s', async status => { const f = fixture(); f.profile.platformQualificationStatus = status; expect((await f.assess()).reasons).toContain('PROVIDER_BLOCKED') })
  it('requires all four sections', async () => { const f = fixture(); f.profile.organization.name = ''; f.profile.capabilities = []; f.profile.sectorExperiences = []; f.profile.workAreas = []; expect((await f.assess()).reasons).toEqual(['ORGANIZATION_INCOMPLETE','SECTORS_REQUIRED','SERVICES_REQUIRED','WORK_AREAS_REQUIRED']) })
  it('does not interpret historical zero travel distance as exclusion', async () => { const f = fixture(); expect((await f.assess()).reasons).toEqual([]) })
- it('retains separately required service qualification', async () => { const f = fixture(); f.tx.providerCapabilityRequirementConfig.findFirst.mockResolvedValue({ requirements: [{ isRequired: true, requiresProfessionalLiability: false }] }); expect((await f.assess()).reasons).toContain('SERVICE_REQUIREMENT_PENDING') })
+ it('retains separately required service qualification', async () => { const f = fixture(); f.tx.providerCapabilityRequirementConfig.findFirst.mockResolvedValue({ requirements: [{ serviceTermId: 'service', specialismTermId: null, isRequired: true, requiresProfessionalLiability: false }] }); expect((await f.assess()).reasons).toContain('SERVICE_REQUIREMENT_PENDING') })
+ it('loads the published requirements only once for many capabilities', async () => {
+  const f = fixture(); f.profile.capabilities = Array.from({ length: 20 }, (_, i) => ({ ...f.profile.capabilities[0], id: `cap-${i}` }))
+  expect((await f.assess()).reasons).toEqual([])
+  expect(f.tx.providerCapabilityRequirementConfig.findFirst).toHaveBeenCalledTimes(1)
+ })
+ it('does not apply another service or specialism requirement', async () => {
+  const f = fixture(); f.tx.providerCapabilityRequirementConfig.findFirst.mockResolvedValue({ requirements: [
+   { serviceTermId: 'other-service', specialismTermId: null, isRequired: true },
+   { serviceTermId: 'service', specialismTermId: 'other-specialism', isRequired: true },
+  ] }); expect((await f.assess()).reasons).toEqual([])
+ })
+ it('retains a matching specialism requirement', async () => {
+  const f = fixture(); f.tx.providerCapabilityRequirementConfig.findFirst.mockResolvedValue({ requirements: [{ serviceTermId: 'service', specialismTermId: 'specialism', isRequired: true }] })
+  expect((await f.assess()).reasons).toContain('SERVICE_REQUIREMENT_PENDING')
+ })
  it('requires applicable terms, without inventing absent terms', async () => { const f = fixture(); f.tx.providerTermDocumentVersion.findMany.mockResolvedValue([{ id: 'terms' }]); expect((await f.assess()).reasons).toContain('TERMS_REQUIRED'); f.profile.termAcceptances.push({ documentVersionId: 'terms' }); expect((await f.assess()).reasons).toEqual([]) })
  it('fails closed on database errors', async () => { const f = fixture(); f.tx.providerProfile.findFirst.mockRejectedValue(new Error('synthetic database outage')); await expect(f.assess()).rejects.toThrow('synthetic database outage') })
 })

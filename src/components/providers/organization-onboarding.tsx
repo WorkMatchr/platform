@@ -4,7 +4,8 @@ import { getPrisma } from '@/lib/prisma'
 import { OrganizationAdmissionStatus } from './organization-admission-status'
 import { OrganizationOnboardingSteps } from './organization-onboarding-steps'
 export async function OrganizationOnboarding({ profileId, canManage }: { profileId: string; canManage: boolean }) {
- const assessment = await getPrisma().$transaction(tx => assessOrganizationAdmission(tx, profileId), { isolationLevel: 'RepeatableRead' })
+ // Informational read only; the admission action and matching revalidate transactionally.
+ const assessment = await assessOrganizationAdmission(getPrisma(), profileId)
  return <div className="space-y-6">
   <h1 className="text-2xl font-bold">Uw organisatie</h1>
   <p>Vul vier onderdelen in om in aanmerking te komen voor passende opdrachten. Uw organisatie bepaalt zelf wie zij inzet.</p>

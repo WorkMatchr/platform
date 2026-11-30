@@ -41,6 +41,14 @@ Voor publicatie zijn afzonderlijk migratie- en releaseakkoord nodig, actuele bro
 
 ## Gewijzigde bestanden
 
+### Hotfix 30 november 2026 — P2028 in organisatie/dashboard
+
+De informatieve toelatingsweergave gebruikte een interactieve RepeatableRead-transactie met de standaardlimiet van vijf seconden. De beoordeling las dezelfde gepubliceerde dienstvereisten opnieuw per capability, inclusief ongebruikte labels. Bij netwerklatentie kon deze keten verlopen tijdens `ProviderCapabilityRequirementConfig.findFirst`.
+
+De beoordeling laadt nu één gepubliceerde configuratie met alleen relevante vereisten en filtert die per dienst/specialisme volgens dezelfde regels. Verzekeringscontrole en dezelfde dossierbasis worden per beoordeling eenmaal gelezen; er is geen cache tussen requests. Beide schermen gebruiken gewone geautoriseerde reads, zonder interactieve schermtransactie. Deze informatieve weergave verleent geen rechten en kan tijdens een gelijktijdige wijziging tijdelijk verouderd zijn. De daadwerkelijke toelatingsmutatie en matching blijven de actuele voorwaarden binnen hun bestaande transactie hercontroleren. Geen timeout, toelatingsregel, autorisatie, migratie of financieel proces gewijzigd.
+
+Gerichte hotfixcontrole: 57/57 tests PASS, waaronder beide route-aanroepen en weigering vóór gegevensgebruik bij ontbrekende autorisatie. De synthetische PostgreSQL-keten bevestigt registratie, matching, regio-/tenantweigering en idempotentie zonder creditmutaties. Voor zes capabilities daalt het aantal echte SQL-aanroepen van 43 naar 24. Met 250 ms testvertraging per SQL-verzoek reproduceert de oude leestransactie P2028 (6.167 ms inclusief foutafhandeling); de nieuwe informatieve reads slagen in 2.248 en 2.254 ms met dezelfde redenen. Dit is een lokale latencyproef, geen meting van productielatentie.
+
 - `docs/README.md`
 - `docs/professional-onboarding-v3.md`
 - `prisma/migrations/20261129130000_add_user_start_page/migration.sql`

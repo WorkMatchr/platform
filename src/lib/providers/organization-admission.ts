@@ -1,6 +1,6 @@
 import { currentApprovedQualificationBasis } from './provider-dossier-service'
 import type { Prisma } from '@/generated/prisma/client'
-import { applicableServiceRequirements, requireProfessionalLiability } from './provider-requirements'
+import { requireProfessionalLiability } from './provider-requirements'
 import { decisionHistory, qualificationAt } from './provider-effective-qualification'
 
 export const ORGANIZATION_ADMISSION_POLICY = 'ORGANIZATION-ONBOARDING-V3'
@@ -22,6 +22,22 @@ export async function assessOrganizationAdmission(tx: Prisma.TransactionClient, 
   const reasons: string[] = []
   const boundaries: Date[] = []
   if (!profile) return { profile, reasons: ['PROFILE_UNAVAILABLE'], boundaries }
+  // One configuration snapshot per assessment, not one query chain per capability.
+  const requirementConfig = profile.capabilities.length ? await tx.providerCapabilityRequirementConfig.findFirst({
+    where: { status: 'PUBLISHED', effectiveFrom: { lte: at }, OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: at } }] },
+    orderBy: { version: 'desc' },
+    select: { id: true, effectiveUntil: true, requirements: {
+      where: { OR: profile.capabilities.flatMap(({ revisions: [revision] }) => revision?.serviceTermId
+        ? [{ serviceTermId: revision.serviceTermId, OR: [{ specialismTermId: null }, { specialismTermId: revision.specialismTermId }] }] : []) },
+      select: { serviceTermId: true, specialismTermId: true, isRequired: true, requiresProfessionalLiability: true },
+    } },
+  }) : null
+  let liability: Promise<void> | undefined
+  const qualificationBases = new Map<string, ReturnType<typeof currentApprovedQualificationBasis>>()
+  const qualificationBasis = (candidateId: string) => {
+    if (!qualificationBases.has(candidateId)) qualificationBases.set(candidateId, currentApprovedQualificationBasis(tx, profile.id, candidateId))
+    return qualificationBases.get(candidateId)!
+  }
   const organization = profile.organization
   if (organization.status !== 'ACTIVE' || organization.systemKey || !['PROVIDER', 'BOTH'].includes(organization.organizationType)) reasons.push('ORGANIZATION_UNAVAILABLE')
   if (!organization.memberships.length) reasons.push('VERIFIED_ORGANIZATION_MANAGER_REQUIRED')
@@ -42,13 +58,14 @@ export async function assessOrganizationAdmission(tx: Prisma.TransactionClient, 
     if (qualification.started && !qualification.current) reasons.push('EXISTING_SERVICE_RESTRICTION')
     if (qualification.nextChange) boundaries.push(qualification.nextChange)
     if (qualification.current?.validUntil) boundaries.push(qualification.current.validUntil)
-    const config = await applicableServiceRequirements(tx, revision.serviceTermId!, revision.specialismTermId, at)
+    const config = requirementConfig && { ...requirementConfig, requirements: requirementConfig.requirements.filter(requirement =>
+      requirement.serviceTermId === revision.serviceTermId && (requirement.specialismTermId === null || requirement.specialismTermId === revision.specialismTermId)) }
     if (config?.effectiveUntil) boundaries.push(config.effectiveUntil)
     if (config?.requirements.some(requirement => requirement.isRequired)) {
-      if (!qualification.current || capability.qualificationDecisions.find(decision => decision.id === qualification.current!.id)?.requirementConfigId !== config.id || (qualification.current.dossierCandidateId && !await currentApprovedQualificationBasis(tx, profile.id, qualification.current.dossierCandidateId))) reasons.push('SERVICE_REQUIREMENT_PENDING')
+      if (!qualification.current || capability.qualificationDecisions.find(decision => decision.id === qualification.current!.id)?.requirementConfigId !== config.id || (qualification.current.dossierCandidateId && !await qualificationBasis(qualification.current.dossierCandidateId))) reasons.push('SERVICE_REQUIREMENT_PENDING')
     }
     if (config?.requirements.some(requirement => requirement.requiresProfessionalLiability)) {
-      try { await requireProfessionalLiability(tx, profile.id, at) } catch (error) {
+      try { await (liability ??= requireProfessionalLiability(tx, profile.id, at)) } catch (error) {
         if (!(error instanceof Error) || !('code' in error)) throw error
         reasons.push('SERVICE_INSURANCE_REQUIRED')
       }
