@@ -19,6 +19,7 @@ export default async function ScopeConfigurationsPage({searchParams}:{searchPara
   return <Section spacing="compact">
     <Link href="/beheer/marktplaats">Terug naar Marktplaatsbeheer</Link>
     <h1 className="text-2xl font-semibold">Scopeconfiguraties</h1>
+    <Link href="/beheer/marktplaats/scopeconfiguraties/grondslag">Canonieke grondslag voorbereiden, beoordelen en publiceren</Link>
     <p>Leg vast voor welke diensten de bestaande scopevoorwaarden gelden. Een configuratie keurt geen afzonderlijke opdracht goed. Onduidelijke opdrachten blijven beoordeeld worden.</p>
     {result&&messages[result]&&<p role="status">{messages[result]}</p>}
     <Card><h2 className="text-xl font-semibold">Nieuw concept voorbereiden</h2>

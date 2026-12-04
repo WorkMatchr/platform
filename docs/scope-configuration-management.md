@@ -20,6 +20,8 @@ Er kan volgens de bestaande databaseconstraint maar een configuratie PUBLISHED z
 
 Ontbreekt de canonieke grondslag, dan toont het beheerscherm dit en kan geen concept worden voorbereid. De route maakt geen kwalificatietermen of diensten aan. De bestaande gebruikersmelding bij ontbrekende scopeconfiguratie blijft gesloten en begrijpelijk.
 
+Voor uitsluitend de op 4 december 2026 vastgestelde grondslag is de afzonderlijke [beveiligde catalogushandeling](canonical-scope-foundation.md) beschikbaar via `/beheer/marktplaats/scopeconfiguraties/grondslag`. Zij vereist eigen voorbereiding, onafhankelijke beoordeling en expliciete publicatie; scopeconfiguraties worden daarmee niet automatisch goedgekeurd.
+
 ## Nodig voor echte publicatie
 
 1. Inhoudelijk besluit welke bestaande diensten onder de standaardgrondslag vallen, en bevestiging dat de genoemde voorwaarden voor die diensten juist zijn. Bij aanvullende verplichte eisen is deze beperkte standaardroute niet voldoende.

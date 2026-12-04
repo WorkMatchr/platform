@@ -1,5 +1,7 @@
 # Documentatie WorkMatchr
 
+- [Canonieke scopegrondslag: besluit en onafhankelijke publicatie](canonical-scope-foundation.md)
+
 - [Scopeconfiguraties: voorbereiding, beoordeling en publicatie](scope-configuration-management.md)
 
 - [Eenvoudige professionalonboarding V3](professional-onboarding-v3.md)
