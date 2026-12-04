@@ -177,6 +177,84 @@ try {
     assert.equal(await db.providerInvitation.count({where:{assignmentId:interruptedAssignment.id}}),2)
     assert.equal(await db.creditTransaction.count(),creditsBefore)
   } finally { await fault.end() }
+
+  // New consent flow: historical publication is unchanged until an explicit, tenant-authorized confirmation.
+  const {confirmAssignmentMatching,assignmentMatchingStatus}=await import('../src/lib/marketplace/automatic-matching-client')
+  const historical=await publishSimpleAdviceRequest(viewer,randomUUID(),{...basic,automaticMatching:undefined})
+  const historicalAssignment=await db.assignment.findUniqueOrThrow({where:{requestId:historical.id}})
+  assert.equal((await assignmentMatchingStatus(client.id,clientOrg.id,historical.id)).canConfirm,true)
+  await assert.rejects(confirmAssignmentMatching(client.id,unsuitableOrg.id,historical.id,historicalAssignment.version))
+  await confirmAssignmentMatching(client.id,clientOrg.id,historical.id,historicalAssignment.version)
+  await confirmAssignmentMatching(client.id,clientOrg.id,historical.id,historicalAssignment.version)
+  assert.equal(await db.marketplaceAuditEvent.count({where:{entityId:historicalAssignment.id,action:'AUTOMATIC_MATCHING_AUTHORIZED'}}),1)
+  await processAutomaticMatching()
+  assert.equal(await db.marketplaceMatchRun.count({where:{assignmentId:historicalAssignment.id}}),1)
+  // The missing incident policy must not be hidden by an approved safety route.
+  const multi=await publishSimpleAdviceRequest(viewer,randomUUID(),{...basic,additionalExpertises:['MVK','INCIDENTONDERZOEK'],requestDescription:'Onderzoek het incident en geef veiligheidsadvies over de oorzaken.',automaticMatching:{consentVersion:2}})
+  const multiAssignment=await db.assignment.findUniqueOrThrow({where:{requestId:multi.id}})
+  await processAutomaticMatching()
+  assert.equal(await db.marketplaceMatchRun.count({where:{assignmentId:multiAssignment.id}}),0)
+  const {readAssignmentScope}=await import('../src/lib/marketplace/assignment-scope-service')
+  const missing=await db.$transaction(tx=>readAssignmentScope(tx,multiAssignment.id,'INCIDENT_INVESTIGATION',new Date()))
+  assert.equal(missing.configurationRequired,true)
+  assert.equal(missing.reviewable,false)
+  // Canonical data is fixture-only. All new configurations use the actual management services.
+  const {prepareScopeConfiguration,reviewScopeConfiguration,publishScopeConfiguration}=await import('../src/lib/marketplace/scope-configuration')
+  const prior=await db.providerCapabilityQualificationRequirement.findFirstOrThrow({where:{configId:policy.configId}})
+  const preparer=await db.user.create({data:{email:randomUUID()+'@example.invalid',status:'ACTIVE',platformRole:'ADMIN',memberships:{create:{organizationId:platform.id,status:'ACTIVE',role:'ADMIN'}}}})
+  for(const [actor,permission] of [[preparer.id,'PROVIDER_REVIEWER'],[reviewer.id,'PROVIDER_REVIEWER'],[reviewer.id,'PROVIDER_APPROVER']] as const)
+    await db.providerPlatformPermissionGrant.create({data:{userId:actor,permission,validFrom:new Date(Date.now()-1000),grantedByUserId:reviewer.id,reasonCode:'SYNTHETIC_CONFIG_TEST'}})
+  const services=await db.providerTaxonomyTerm.findMany({where:{code:{in:['SAFETY_ADVICE','INCIDENT_INVESTIGATION']},version:{version:2,status:'PUBLISHED',taxonomy:{kind:'SERVICE'}}}})
+  const draft={serviceTermIds:services.map(t=>t.id),referenceTermId:prior.requirementTermId,effectiveFrom:new Date(Date.now()-1000).toISOString(),effectiveUntil:new Date(Date.now()+86400000).toISOString(),reason:'Synthetisch besluit voor de bestaande scopevoorwaarden.',policyAcknowledged:true,requestId:randomUUID()}
+  await assert.rejects(prepareScopeConfiguration(client.id,draft))
+  await assert.rejects(prepareScopeConfiguration(preparer.id,{...draft,policyAcknowledged:false}))
+  const rejectedId=await prepareScopeConfiguration(preparer.id,draft)
+  assert.equal(await prepareScopeConfiguration(preparer.id,draft),rejectedId)
+  const rejectedConfig=await db.providerCapabilityRequirementConfig.findUniqueOrThrow({where:{id:rejectedId}})
+  await assert.rejects(reviewScopeConfiguration(preparer.id,rejectedId,rejectedConfig.checksum!,true,'Zelfgoedkeuring is niet toegestaan.'))
+  await reviewScopeConfiguration(reviewer.id,rejectedId,rejectedConfig.checksum!,false,'Synthetische afwijzing voor deze testversie.')
+  await assert.rejects(publishScopeConfiguration(reviewer.id,rejectedId,rejectedConfig.checksum!,'Mag niet publiceren na afwijzing.'))
+  const nextId=await prepareScopeConfiguration(preparer.id,{...draft,requestId:randomUUID()})
+  const next=await db.providerCapabilityRequirementConfig.findUniqueOrThrow({where:{id:nextId}})
+  await assert.rejects(publishScopeConfiguration(reviewer.id,next.id,next.checksum!,'Goedkeuring ontbreekt nog voor deze versie.'))
+  await assert.rejects(reviewScopeConfiguration(reviewer.id,next.id,'0'.repeat(64),true,'Een gewijzigde checksum wordt geweigerd.'))
+  await reviewScopeConfiguration(reviewer.id,next.id,next.checksum!,true,'Beide diensten en alle voorwaarden zijn expliciet gecontroleerd.')
+  await assert.rejects(publishScopeConfiguration(reviewer.id,next.id,next.checksum!,'Bestaande publicatie mag niet automatisch verdwijnen.'))
+  // Retire only the synthetic legacy fixture, never through an implicit management action.
+  await db.providerCapabilityRequirementConfig.update({where:{id:policy.configId},data:{status:'RETIRED'}})
+  await publishScopeConfiguration(reviewer.id,next.id,next.checksum!,'Publiceer de onafhankelijk goedgekeurde synthetische versie.')
+  await publishScopeConfiguration(reviewer.id,next.id,next.checksum!,'Herhaalde publicatie blijft idempotent.')
+  assert.equal(await db.marketplaceAuditEvent.count({where:{entityId:next.id,action:'SCOPE_CONFIG_PUBLISHED'}}),1)
+  await assert.rejects(db.providerCapabilityRequirementConfig.update({where:{id:next.id},data:{checksum:'0'.repeat(64)}}))
+  assert.equal((await db.providerCapabilityRequirementConfig.findUniqueOrThrow({where:{id:rejectedId}})).status,'DRAFT')
+  console.log('PASS configuration preparation, permissions, independent review, rejection, checksum, conflict, publication, retry and immutability')
+  // Fair queue may inspect other prior intents first. No manual matching call is used.
+  for(let n=0;n<3;n++) await processAutomaticMatching()
+  for(const service of ['SAFETY_ADVICE','INCIDENT_INVESTIGATION'] as const){
+    const scope: Awaited<ReturnType<typeof readAssignmentScope>>=await db.$transaction(tx=>readAssignmentScope(tx,multiAssignment.id,service,new Date()))
+    assert.equal(scope.reviewable,true)
+    await assert.rejects(reviewScope(client.id,multiAssignment.id,service,scope.digest,true,'Onbevoegde synthetische beoordeling.'))
+    await reviewScope(reviewer.id,multiAssignment.id,service,scope.digest,true,'De volledige opdracht en alle deskundigheden passen binnen deze dienst.')
+  }
+  const beforeMulti=await db.creditTransaction.count()
+  for(let n=0;n<3;n++) await processAutomaticMatching()
+  const multiRun=await db.marketplaceMatchRun.findFirstOrThrow({where:{assignmentId:multiAssignment.id},include:{invitations:true}})
+  assert.ok(multiRun.invitations.length>0&&multiRun.invitations.length<=3)
+  assert.equal(new Set(multiRun.invitations.map(i=>i.providerOrganizationId)).size,multiRun.invitations.length)
+  assert.ok(!multiRun.invitations.some(i=>i.providerOrganizationId===unsuitableOrg.id))
+  assert.equal(await db.creditTransaction.count(),beforeMulti)
+  const snap=multiRun.assignmentSnapshot as {scopeServices:string[]}
+  assert.deepEqual(snap.scopeServices,['SAFETY_ADVICE','INCIDENT_INVESTIGATION'])
+  const multiInvitation=multiRun.invitations.find(i=>i.providerOrganizationId===providerOrg.id)!
+  const multiInput={...input,invitationId:multiInvitation.id,idempotencyKey:randomUUID()}
+  const multiParticipation=await acceptProviderInvitation(multiInput)
+  assert.equal((await acceptProviderInvitation(multiInput)).id,multiParticipation.id)
+  const multiQuote=await saveQuoteDraft({actorUserId:user.id,providerOrganizationId:providerOrg.id,participationId:multiParticipation.id,expectedQuoteVersion:0,content:{priceCents:25000,priceExplanation:'Synthetische prijs voor gecombineerde dienstverlening.',approach:'Onderzoek het incident en geef veiligheidsadvies over de oorzaken.',planning:'Binnen vier weken.'}})
+  await submitQuote({...submit,quoteId:multiQuote.id,idempotencyKey:randomUUID()})
+  await awardMarketplaceQuote({...award,assignmentId:multi.id,quoteId:multiQuote.id,idempotencyKey:randomUUID()})
+  assert.equal(await db.creditTransaction.count({where:{referenceId:multiParticipation.id,type:'PARTICIPATION_PAYMENT'}}),1)
+  assert.equal((await db.quote.findUniqueOrThrow({where:{id:multiQuote.id}})).status,'AWARDED')
+
   console.log('PASS automatic publication, consent, retry, matching, simulated mail, quote, award, credit ledger and reviewed scope')
 
 } finally {

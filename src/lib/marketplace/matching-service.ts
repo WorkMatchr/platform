@@ -1,6 +1,6 @@
-import { evaluateMatchingRoutes, uniqueOrganizations } from './matching-routes'
+import { evaluateMatchingRoutes, uniqueOrganizations, automaticSelectionLimit } from './matching-routes'
 import { requireNoHistoricalParticipation } from '@/lib/requests/historical-participation'
-import { checkRunScope, readAssignmentScope, requireWithin, scopedCapabilities, eligibleForScopedExpertise } from './assignment-scope-service'
+import { checkRunScope, readAssignmentScope, readAssignmentScopes, requireWithin, scopedCapabilities, eligibleForScopedExpertise, type Scope } from './assignment-scope-service'
 import { getApplicableMarketplaceRuleSet } from './marketplace-rules-service'
 import { resolveAssignmentPrice } from './assignment-pricing'
 import { enqueueAssignmentNotifications } from './assignment-notification'
@@ -70,6 +70,7 @@ export async function runMarketplaceMatching(input: {
   actorUserId: string
   organizationId: string
   assignmentId: string
+  scopeServices?: string[]
   scopeService?: string
   automaticAuthorizationId?: string
   expectedAssignmentVersion: number
@@ -83,12 +84,12 @@ export async function runMarketplaceMatching(input: {
       const authorization = await transaction.marketplaceAuditEvent.findUnique({ where: { id: input.automaticAuthorizationId } })
       if (await transaction.marketplaceAuditEvent.findUnique({ where: { correlationKey: 'AUTOMATIC_MATCHING_REVOKED:' + input.automaticAuthorizationId } }))
         throw new MarketplaceServiceError('ACCESS_DENIED')
-      const data = z.object({ service: z.string(), consentVersion: z.literal(1), assignmentVersion: z.number(), publishedVersion: z.number() }).safeParse(authorization?.metadata)
+      const data = z.object({ service: z.string().optional(), services: z.array(z.string()).optional(), consentVersion: z.union([z.literal(1), z.literal(2)]), assignmentVersion: z.number(), publishedVersion: z.number() }).safeParse(authorization?.metadata)
       const source = await transaction.assignment.findFirst({ where: { ...externalAssignmentWhere(input.assignmentId), clientOrganizationId: input.organizationId } })
       if (!authorization || !source || !data.success || authorization.action !== 'AUTOMATIC_MATCHING_AUTHORIZED'
         || authorization.entityType !== 'Assignment' || authorization.entityId !== source.id
         || authorization.actorUserId !== input.actorUserId || authorization.organizationId !== input.organizationId
-        || authorization.correlationKey + ':run' !== input.idempotencyKey || data.data.service !== input.scopeService
+        || authorization.correlationKey + ':run' !== input.idempotencyKey || (data.data.consentVersion === 1 ? data.data.service !== input.scopeService : JSON.stringify(data.data.services) !== JSON.stringify(input.scopeServices))
         || data.data.assignmentVersion !== input.expectedAssignmentVersion || data.data.publishedVersion !== source.publishedVersion)
         throw new MarketplaceServiceError('ACCESS_DENIED')
     }
@@ -102,7 +103,7 @@ export async function runMarketplaceMatching(input: {
       if (!source) throw new MarketplaceServiceError('ACCESS_DENIED')
       if (!(source.id===input.assignmentId && !source.requestId || source.requestId===input.assignmentId)) throw new MarketplaceServiceError('ACCESS_DENIED')
       const scope=await checkRunScope(transaction,source.id,existing.assignmentSnapshot,now)
-      if (scope.service!==input.scopeService) throw new MarketplaceServiceError('CONFLICT')
+      if (scope.service!==input.scopeService || JSON.stringify(scope.services) !== JSON.stringify(input.scopeServices)) throw new MarketplaceServiceError('CONFLICT')
       const applicable=existing.candidates.filter(c=>c.status==='SELECTED'||c.status==='ELIGIBLE')
       const live=await transaction.providerProfile.findMany({where:{id:{in:applicable.map(c=>c.providerProfileId)}},select:{id:true,organizationId:true}})
       if((await blockedOnboardingProfiles(transaction,applicable.map(c=>({providerProfileId:c.providerProfileId,organizationId:live.find(p=>p.id===c.providerProfileId)?.organizationId??'',projectionId:c.projectionId})),now)).size) throw new MarketplaceServiceError('NOT_SELECTABLE')
@@ -167,10 +168,11 @@ export async function runMarketplaceMatching(input: {
       ? await transaction.providerSectorTaxonomyMap.findUnique({ where: { sectorId: assignment.sectorId }, select: { term: { select: { code: true } } } })
       : null
 
-    const scope=await readAssignmentScope(transaction,assignment.id,input.scopeService??'',now)
+    const scope: Scope=input.scopeServices ? await readAssignmentScopes(transaction,assignment.id,input.scopeServices,now) : await readAssignmentScope(transaction,assignment.id,input.scopeService??'',now)
     requireWithin(scope)
+    const selectionLimit = input.automaticAuthorizationId ? automaticSelectionLimit(assignment.maxSelections) : assignment.maxSelections
     const assignmentSnapshot = {
-      scopeService:scope.service, scopeDigest:scope.digest,
+      scopeService:scope.service, scopeDigest:scope.digest, ...(scope.services ? {scopeServices:scope.services} : {}),
       scopePolicy:{catalogVersion:scope.catalogVersion,configId:scope.configId,version:scope.policyVersion,serviceTermId:scope.serviceTermId,reviewEventId:scope.reviewEventId,decision:'BINNEN_SCOPE'},
       assignmentId: assignment.id,
       assignmentVersion: assignment.version,
@@ -182,7 +184,7 @@ export async function runMarketplaceMatching(input: {
       allowsRemoteWork: assignment.allowsRemoteWork,
       responseDeadline: assignment.responseDeadline.toISOString(),
       ...(assignment.request ? { primaryExpertise: assignment.request.primaryExpertiseCodes, additionalExpertises: assignment.request.additionalExpertiseCodes, requestedStart: assignment.request.requestedStart, expertiseSelectionSource: 'USER_SELECTED', specialisms: assignment.specialisms } : {}),
-      maxSelections: assignment.maxSelections,
+      maxSelections: selectionLimit,
     }
     const inputChecksum = hashProviderJson(asCanonical(assignmentSnapshot)).sha256
     const projections = await transaction.trustedProviderProjection.findMany({
@@ -225,7 +227,7 @@ export async function runMarketplaceMatching(input: {
       const payload = readTrustedPayload(projection.payload)
       if (!payload) continue
       const current=await scopedCapabilities(transaction,projection.providerProfileId,scope,now)
-      const capabilities=payload.capabilities.filter(c=>current.includes(c.specialismCode) && (c.serviceCode===scope.service || (c.specialismCode !== null && scope.approvedExpertiseCodes.includes(c.specialismCode))))
+      const capabilities=payload.capabilities.filter(c=>current.includes(c.specialismCode) && ((scope.services ?? [scope.service]).includes(c.serviceCode) || (c.specialismCode !== null && scope.approvedExpertiseCodes.includes(c.specialismCode))))
       if (!capabilities.length) continue
       const provider = { organizationId: projection.providerProfile.organizationId, providerProfileId: projection.providerProfileId, ...payload, capabilities }
       evaluated.push({
@@ -233,12 +235,12 @@ export async function runMarketplaceMatching(input: {
         providerProfileId: projection.providerProfileId,
         provider,
         result: assignment.requestId
-          ? evaluateMatchingRoutes(assignmentSnapshot, scope.service, assignment.specialisms.filter(s => s.isRequired).flatMap(s => s.specialism.providerSpecialismTaxonomyMap ? [s.specialism.providerSpecialismTaxonomyMap.term.code] : []), additionalCodes, provider)
+          ? evaluateMatchingRoutes(assignmentSnapshot, scope.services ?? scope.service, assignment.specialisms.filter(s => s.isRequired).flatMap(s => s.specialism.providerSpecialismTaxonomyMap ? [s.specialism.providerSpecialismTaxonomyMap.term.code] : []), additionalCodes, provider)
           : evaluateMatchingCandidate(assignmentSnapshot, provider),
       })
     }
     const ranked = uniqueOrganizations(rankMatchingCandidates(evaluated))
-    const selectedIds = new Set(ranked.slice(0, assignment.maxSelections).map((candidate) => candidate.providerProfileId))
+    const selectedIds = new Set(ranked.slice(0, selectionLimit).map((candidate) => candidate.providerProfileId))
     const confidenceReasons = []
     if (evaluated.length < 3) confidenceReasons.push('BEPERKT_KANDIDAATVOLUME')
     if (evaluated.length === 0) confidenceReasons.push('GEEN_GELDIGE_PROVIDERPROJECTIES')
@@ -443,7 +445,7 @@ export async function applyMarketplaceMatchIntervention(input: {
     const scope=await checkRunScope(transaction,run.assignment.id,run.assignmentSnapshot,now)
     const {capabilityCode}=z.object({capabilityCode:z.string()}).parse(run.assignmentSnapshot)
     for(const c of run.candidates) if (!await eligibleForScopedExpertise(transaction,c.providerProfileId,scope,invitationMatchFromFactors(capabilityCode,c.explanation).recipientExpertise,now)) throw new MarketplaceServiceError('NOT_SELECTABLE')
-    if (input.candidateIds.length > run.assignment.maxSelections) throw new MarketplaceServiceError('VALIDATION_ERROR')
+    if (input.candidateIds.length > Math.min(run.assignment.maxSelections, typeof (run.assignmentSnapshot as Record<string, unknown>)?.maxSelections === 'number' ? (run.assignmentSnapshot as {maxSelections:number}).maxSelections : run.assignment.maxSelections)) throw new MarketplaceServiceError('VALIDATION_ERROR')
     if (!run.assignment.responseDeadline || run.assignment.responseDeadline <= now || !['MATCHING', 'AWAITING_RESPONSES'].includes(run.assignment.status)) {
       throw new MarketplaceServiceError('INVALID_STATE')
     }

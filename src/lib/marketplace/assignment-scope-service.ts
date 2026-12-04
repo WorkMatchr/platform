@@ -4,7 +4,7 @@ import { hashProviderJson } from '@/lib/providers/provider-canonical-json'
 import { decisionHistory, qualificationAt } from '@/lib/providers/provider-effective-qualification'
 import { qualifyScopePolicy, type ScopePolicyRow } from './assignment-scope-policy'
 import { simpleAdviceSchema, simpleAdviceSummary } from '@/lib/requests/simple-advice-contract'
-import { classifyTask, knownService, launchScopes, type Service } from './assignment-scope'
+import { classifyTask, knownService, launchScopes, type Service, relevantServices } from './assignment-scope'
 import { requireMarketplacePlatformAdmin } from './marketplace-authorization'
 import { MarketplaceServiceError } from './marketplace-errors'
 import { writeMarketplaceAudit } from './marketplace-events'
@@ -177,6 +177,7 @@ export async function readAssignmentScope(tx: Tx, id: string, service: string, n
       select: { id: true },
     }))
   return {
+    configurationRequired: !policyValid,
     approvedExpertiseCodes: state === 'BINNEN_SCOPE' && !blocked
       ? specialistRows.flatMap(s => s?.providerSpecialismTaxonomyMap ? [s.providerSpecialismTaxonomyMap.term.code] : []) : [],
     requiredExpertiseCodes: a.specialisms.filter(s => s.isRequired).flatMap(s => s.specialism.providerSpecialismTaxonomyMap ? [s.specialism.providerSpecialismTaxonomyMap.term.code] : []),
@@ -205,7 +206,22 @@ export async function readAssignmentScope(tx: Tx, id: string, service: string, n
           : decision.message,
   }
 }
-export type Scope = Awaited<ReturnType<typeof readAssignmentScope>>
+export type Scope = Awaited<ReturnType<typeof readAssignmentScope>> & { services?: string[]; serviceTermIds?: string[] }
+export async function assignmentServices(tx: Tx, id: string) {
+  const a = await tx.assignment.findUniqueOrThrow({ where: { id }, include: { primarySpecialism: true, specialisms: { include: { specialism: true } } } })
+  return relevantServices(a.title, a.description, [...new Set([a.primarySpecialism?.slug, ...a.specialisms.map(s => s.specialism.slug)].filter((s): s is string => !!s))])
+}
+export async function readAssignmentScopes(tx: Tx, id: string, services: string[], at: Date, lock = true): Promise<Scope> {
+  if (!services.length || new Set(services).size !== services.length || services.some(s => !knownService(s))) throw new MarketplaceServiceError('NOT_SELECTABLE')
+  const scopes = []
+  for (const service of services) scopes.push(await readAssignmentScope(tx, id, service, at, lock))
+  const first = scopes[0]
+  return { ...first, services, serviceTermIds: scopes.flatMap(s => s.serviceTermId ? [s.serviceTermId] : []),
+    digest: fingerprint(scopes.map(s => ({ service: s.service, digest: s.digest }))),
+    state: scopes.some(s => s.state === 'BUITEN_SCOPE') ? 'BUITEN_SCOPE' : scopes.every(s => s.state === 'BINNEN_SCOPE') ? 'BINNEN_SCOPE' : 'BEOORDELING_NODIG',
+    approvedExpertiseCodes: scopes.every(s => s.state === 'BINNEN_SCOPE') ? first.approvedExpertiseCodes : [],
+    message: 'Uw opdracht wordt beoordeeld. Daarna zoeken wij passende professionals.' }
+}
 export function requireWithin(scope: Scope, expected?: string) {
   if (scope.state !== 'BINNEN_SCOPE' || (expected !== undefined && scope.digest !== expected))
     throw new MarketplaceServiceError(
@@ -215,14 +231,14 @@ export function requireWithin(scope: Scope, expected?: string) {
         : scope.message,
     )
 }
-export async function checkRunScope(tx: Tx, id: string, snapshot: Prisma.JsonValue, at: Date, lock = true) {
+export async function checkRunScope(tx: Tx, id: string, snapshot: Prisma.JsonValue, at: Date, lock = true): Promise<Scope> {
   const data = snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) ? snapshot : {}
   if (!knownService(data.scopeService) || typeof data.scopeDigest !== 'string')
     throw new MarketplaceServiceError(
       'NOT_SELECTABLE',
       'De oude selectie heeft nog geen geldige opdrachtcontrole.',
     )
-  const scope = await readAssignmentScope(tx, id, data.scopeService, at, lock)
+  const scope = Array.isArray(data.scopeServices) ? await readAssignmentScopes(tx, id, data.scopeServices.filter((s): s is string => typeof s === 'string'), at, lock) : await readAssignmentScope(tx, id, data.scopeService, at, lock)
   requireWithin(scope, data.scopeDigest)
   return scope
 }
@@ -255,7 +271,7 @@ export async function scopedCapabilities(tx: Tx, profileId: string, scope: Scope
     if (
       !rev ||
       rev.version !== cap.version ||
-      (rev.serviceTermId !== scope.serviceTermId &&
+      (!(scope.serviceTermIds ?? [scope.serviceTermId]).includes(rev.serviceTermId) &&
         (!rev.specialismTerm || scope.state !== 'BINNEN_SCOPE' || !scope.approvedExpertiseCodes.includes(rev.specialismTerm.code))) ||
       (rev.validFrom && rev.validFrom > at) ||
       (rev.validUntil && rev.validUntil <= at) ||
@@ -264,7 +280,7 @@ export async function scopedCapabilities(tx: Tx, profileId: string, scope: Scope
       !scope.configId || (qualification.started && !qualification.current)
     )
       return []
-    return [rev.specialismTerm?.code ?? null, ...(rev.serviceTermId === scope.serviceTermId ? [scope.service] : [])]
+    return [rev.specialismTerm?.code ?? null, ...((scope.serviceTermIds ?? [scope.serviceTermId]).includes(rev.serviceTermId) ? (scope.services ?? [scope.service]).filter((_, i) => (scope.serviceTermIds ?? [scope.serviceTermId])[i] === rev.serviceTermId) : [])]
   })
 }
 export async function eligibleForScopedExpertise(
@@ -276,7 +292,7 @@ export async function eligibleForScopedExpertise(
 ) {
   if (typeof expertise !== 'string') return false
   const current = await scopedCapabilities(tx, profile, scope, at)
-  return scope.requiredExpertiseCodes.every(code => current.includes(code)) && current.length > 0 && (expertise === scope.service ? current.includes(scope.service) : current.includes(expertise))
+  return scope.requiredExpertiseCodes.every(code => current.includes(code)) && current.length > 0 && ((scope.services ?? [scope.service]).includes(expertise) ? current.includes(expertise) : current.includes(expertise))
 }
 export const invitationScopeSelect = {
   assignmentId: true,

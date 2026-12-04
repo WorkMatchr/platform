@@ -53,7 +53,7 @@ export function reviewQueue(user: string) {
     for (const r of pending) {
       if (!knownService(r.service)) continue
       const scope = await readAssignmentScope(tx, r.id, r.service, new Date(), false)
-      if (scope.digest === r.digest && scope.reviewable) items.push({ ...scope, id: r.id })
+      if (scope.digest === r.digest && (scope.reviewable || scope.configurationRequired)) items.push({ ...scope, id: r.id })
     }
     return items
   })

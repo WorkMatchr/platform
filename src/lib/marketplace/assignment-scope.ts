@@ -95,3 +95,23 @@ export function classifyTask(
     reviewable: true,
   }
 }
+
+/** Suggestions are not scope approval. Unknown/free text still requires the existing reviewer. */
+export function relevantServices(title: string, description: string, specialists: string[]): Service[] {
+  const exact = (Object.keys(standardTasks) as Service[]).filter(service => {
+    const task = standardTasks[service]
+    return normalize(description) === normalize(task.task) && specialists.every(s => task.specialists.includes(s))
+  })
+  if (exact.length) return exact
+  const text = normalize(title + ' ' + description)
+  const keywords: Record<Service, RegExp> = {
+    SAFETY_ADVICE: /veilig|advies/u, IMPLEMENTATION_SUPPORT: /invoer|implement|werkprocedur/u,
+    INCIDENT_INVESTIGATION: /incident|ongeval|oorzaak/u, ERGONOMICS: /ergonom|werkplek|werkhouding/u,
+    REINTEGRATION_FIRST_TRACK: /eigen werkgever|eerste spoor|interne werkhervatting/u,
+    REINTEGRATION_SECOND_TRACK: /ander werk|andere werkgever|tweede spoor/u,
+  }
+  const mapped = (Object.keys(standardTasks) as Service[]).filter(s => specialists.some(x => standardTasks[s].specialists.includes(x)))
+  const described = mapped.filter(s => keywords[s].test(text))
+  // Retain a route for each requested expertise, including additional expertise not named in the prose.
+  return mapped.filter(s => described.includes(s) || standardTasks[s].specialists.some(x => specialists.includes(x) && !described.some(d => standardTasks[d].specialists.includes(x))))
+}

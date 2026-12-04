@@ -1,5 +1,6 @@
 'use server'
 
+import { confirmAssignmentMatching } from '@/lib/marketplace/automatic-matching-client'
 import { revalidatePath } from 'next/cache'
 import { clientScope,reviewScope } from '@/lib/marketplace/assignment-scope-workflow'
 import { notFound, redirect } from 'next/navigation'
@@ -172,4 +173,13 @@ export async function applyMarketplaceMatchInterventionAction(formData: FormData
   const user = await requireUser('/beheer/marktplaats')
   await applyMarketplaceMatchIntervention({ actorUserId: user.id, matchRunId, candidateIds, reason, idempotencyKey })
   revalidatePath('/beheer/marktplaats')
+}
+
+export async function confirmAssignmentMatchingAction(form: FormData) {
+  const id=idSchema.parse(form.get('assignmentId'))
+  const {user,organizationId}=await context(`/opdrachten/${id}/selectie`)
+  if(form.get('consent')!=='yes') throw new MarketplaceServiceError('VALIDATION_ERROR')
+  await confirmAssignmentMatching(user.id,organizationId,id,z.coerce.number().int().positive().parse(form.get('version')))
+  revalidatePath(`/opdrachten/${id}/selectie`)
+  redirect(`/opdrachten/${id}/selectie`)
 }

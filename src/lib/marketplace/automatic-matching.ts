@@ -4,14 +4,11 @@ import { getPrisma } from '@/lib/prisma'
 import type { Prisma } from '@/generated/prisma/client'
 import { requireClientMarketplaceManager } from './marketplace-authorization'
 import { knownService } from './assignment-scope'
-import { readAssignmentScope } from './assignment-scope-service'
+import { assignmentServices, readAssignmentScope } from './assignment-scope-service'
 import { runMarketplaceMatching } from './matching-service'
 import { MarketplaceServiceError } from './marketplace-errors'
 
-export const automaticMatchingConsent = z.object({
-  service: z.string().refine(knownService),
-  consentVersion: z.literal(1),
-}).strict()
+export const automaticMatchingConsent = z.union([z.object({service: z.string().refine(knownService), consentVersion:z.literal(1)}).strict(), z.object({consentVersion:z.literal(2)}).strict()])
 
 // Intent is immutable and written in the publication transaction, never inferred for legacy requests.
 export async function authorizeAutomaticMatching(tx: Prisma.TransactionClient, input: {
@@ -27,7 +24,7 @@ export async function authorizeAutomaticMatching(tx: Prisma.TransactionClient, i
     entityType: 'Assignment', entityId: assignment.id, organizationId: input.organizationId,
     actorUserId: input.userId, actorRole: 'CLIENT_MANAGER', action: 'AUTOMATIC_MATCHING_AUTHORIZED',
     correlationKey: `automatic-matching:${assignment.id}:${assignment.publishedVersion}`,
-    metadata: { ...consent, assignmentVersion: assignment.version, publishedVersion: assignment.publishedVersion },
+    metadata: { ...consent, ...(consent.consentVersion === 2 ? {services: await assignmentServices(tx, assignment.id)} : {}), assignmentVersion: assignment.version, publishedVersion: assignment.publishedVersion },
   } })
 }
 
@@ -64,24 +61,29 @@ export async function processAutomaticMatching(limit = 5) {
       const event = await tx.marketplaceAuditEvent.findUniqueOrThrow({ where: { id: intent.id } })
       if (!event.actorUserId || !event.organizationId) throw new MarketplaceServiceError('ACCESS_DENIED')
       await requireClientMarketplaceManager(tx, event.actorUserId, event.organizationId)
-      const data = z.object({ service: z.string().refine(knownService), consentVersion: z.literal(1),
+      const data = z.object({ service: z.string().refine(knownService).optional(), services:z.array(z.string().refine(knownService)).optional(), consentVersion: z.union([z.literal(1),z.literal(2)]),
         assignmentVersion: z.number().int().positive(), publishedVersion: z.number().int().positive() }).parse(event.metadata)
-      const scope = await readAssignmentScope(tx, event.entityId, data.service, new Date())
+      const services = data.consentVersion === 1 && data.service ? [data.service] : data.services ?? []
+      if (!services.length) return null
+      let allReady = true
+      for (const service of services) {
+      const scope = await readAssignmentScope(tx, event.entityId, service, new Date())
       if (scope.organizationId !== event.organizationId || scope.revision !== data.publishedVersion)
         throw new MarketplaceServiceError('CONFLICT')
-      if (scope.reviewable) await tx.marketplaceAuditEvent.upsert({
+      if (scope.reviewable || scope.configurationRequired) await tx.marketplaceAuditEvent.upsert({
         where: { correlationKey: 'SCOPE_REQUEST:' + scope.digest }, update: {},
         create: { entityId: event.entityId, entityType: 'Assignment', organizationId: event.organizationId,
           actorRole: 'SYSTEM_AUTOMATIC_MATCHING', action: 'ASSIGNMENT_SCOPE_REQUESTED',
           correlationKey: 'SCOPE_REQUEST:' + scope.digest,
-          metadata: { service: data.service, digest: scope.digest, revision: scope.revision, authorizationId: event.id } },
+          metadata: { service, digest: scope.digest, revision: scope.revision, authorizationId: event.id } },
       })
-      if (scope.state !== 'BINNEN_SCOPE') return null
+      if (scope.state !== 'BINNEN_SCOPE') allReady = false
+      }
+      if (!allReady) return null
       const assignment = await tx.assignment.findUniqueOrThrow({where:{id:event.entityId},select:{requestId:true}})
-      if (!assignment.requestId) throw new MarketplaceServiceError('INVALID_STATE')
       return { actorUserId: event.actorUserId, organizationId: event.organizationId,
-        assignmentId: assignment.requestId, expectedAssignmentVersion: data.assignmentVersion,
-        scopeService: data.service, idempotencyKey: event.correlationKey! + ':run', automaticAuthorizationId: event.id }
+        assignmentId: assignment.requestId ?? event.entityId, expectedAssignmentVersion: data.assignmentVersion,
+        scopeService: services[0], ...(data.consentVersion === 2 ? {scopeServices:services} : {}), idempotencyKey: event.correlationKey! + ':run', automaticAuthorizationId: event.id }
     }, { isolationLevel: 'Serializable' })
     if (ready) { phase = 'MATCHING'; await runMarketplaceMatching(ready); outcome = 'COMPLETED' }
     } catch (error) {
