@@ -123,6 +123,7 @@ export const simpleAdviceSchema = z.object({
   helpTopic: z.enum(Object.keys(helpTopicLabels) as [keyof typeof helpTopicLabels, ...Array<keyof typeof helpTopicLabels>]).nullable().default(null),
   helpTopicOther: optionalText,
   topicSituations: topicSituationsSchema.optional(),
+  automaticMatching: z.object({ service: z.string().min(1), consentVersion: z.literal(1) }).strict().optional(),
   requestTitle: z.string().trim().min(5, 'Gebruik minimaal 5 tekens voor de titel.').max(200, 'Gebruik maximaal 200 tekens.'),
   requestDescription: z.string().trim().min(20, 'Beschrijf uw vraag in minimaal 20 tekens.').max(4000, 'Gebruik maximaal 4000 tekens.'),
   desiredOutcome: z.enum(Object.keys(outcomeLabels) as [keyof typeof outcomeLabels, ...Array<keyof typeof outcomeLabels>], { message: 'Kies wat u wilt bereiken.' }),

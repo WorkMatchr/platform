@@ -1,3 +1,4 @@
+import { authorizeAutomaticMatching } from '@/lib/marketplace/automatic-matching'
 import { Prisma } from '@/generated/prisma/client'
 import { getPrisma } from '@/lib/prisma'
 import { allocateDossierCode, type AdviceDossierViewer } from '@/lib/advice-dossiers/advice-dossier-service'
@@ -53,8 +54,12 @@ export async function publishSimpleAdviceRequest(viewer: AdviceDossierViewer, su
           })) })
         }
         failureStage = 'REQUEST_ASSIGNMENT_HANDOFF'
-        return publishRequestAttempt({ transaction, viewer, at, publication: { adviceDossierId: id,
+        const result = await publishRequestAttempt({ transaction, viewer, at, publication: { adviceDossierId: id,
           publicSummary: value.requestDescription, requestedStart: value.desiredStartMode === 'AS_SOON_AS_POSSIBLE' ? 'AS_SOON_AS_POSSIBLE' : value.desiredStartMode === 'WITHIN_ONE_MONTH' ? 'WITHIN_ONE_MONTH' : 'IN_CONSULTATION', notes: '' } })
+        if (!existing && value.automaticMatching) await authorizeAutomaticMatching(transaction, {
+          requestId: result.id, userId: viewer.userId, organizationId, consent: value.automaticMatching,
+        })
+        return result
       }, { isolationLevel: 'Serializable' })
     } catch (error) {
       if (error instanceof RequestServiceError) throw error

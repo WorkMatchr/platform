@@ -58,7 +58,7 @@ export async function deliverAssignmentEmails(input: { limit?: number; now?: () 
     if (!parsed.success || !job.recipientUserId) { await finish('FAILED', 'UNSUPPORTED_OR_INVALID_PAYLOAD'); continue }
     const invitation = await db.providerInvitation.findFirst({
       where: { id: parsed.data.invitationId, status: 'INVITED', deadlineAt: { gt: now },
-        providerProfile: { selectabilityStatus: 'SELECTABLE', lifecycleStatus: 'QUALIFIED', archivedAt: null, blocks: { none: { release: null } } },
+        providerProfile: { selectabilityStatus: 'SELECTABLE', archivedAt: null, blocks: { none: { release: null } } },
         providerOrganization: { status: 'ACTIVE', organizationType: { in: ['PROVIDER', 'BOTH'] } },
         assignment: { status: { in: ['MATCHING', 'AWAITING_RESPONSES', 'IN_SELECTION'] }, archivedAt: null, clientOrganization: { status: 'ACTIVE' } },
       }, select: { providerProfileId: true, providerOrganizationId: true, matchCandidate: { select: { projectionId: true } }, snapshot: true, creditCost: true },

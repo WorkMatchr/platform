@@ -177,6 +177,9 @@ export async function readAssignmentScope(tx: Tx, id: string, service: string, n
       select: { id: true },
     }))
   return {
+    approvedExpertiseCodes: state === 'BINNEN_SCOPE' && !blocked
+      ? specialistRows.flatMap(s => s?.providerSpecialismTaxonomyMap ? [s.providerSpecialismTaxonomyMap.term.code] : []) : [],
+    requiredExpertiseCodes: a.specialisms.filter(s => s.isRequired).flatMap(s => s.specialism.providerSpecialismTaxonomyMap ? [s.specialism.providerSpecialismTaxonomyMap.term.code] : []),
     service,
     state,
     digest,
@@ -252,7 +255,8 @@ export async function scopedCapabilities(tx: Tx, profileId: string, scope: Scope
     if (
       !rev ||
       rev.version !== cap.version ||
-      rev.serviceTermId !== scope.serviceTermId ||
+      (rev.serviceTermId !== scope.serviceTermId &&
+        (!rev.specialismTerm || scope.state !== 'BINNEN_SCOPE' || !scope.approvedExpertiseCodes.includes(rev.specialismTerm.code))) ||
       (rev.validFrom && rev.validFrom > at) ||
       (rev.validUntil && rev.validUntil <= at) ||
       (rev.specialismTerm &&
@@ -260,7 +264,7 @@ export async function scopedCapabilities(tx: Tx, profileId: string, scope: Scope
       !scope.configId || (qualification.started && !qualification.current)
     )
       return []
-    return [rev.specialismTerm?.code ?? null]
+    return [rev.specialismTerm?.code ?? null, ...(rev.serviceTermId === scope.serviceTermId ? [scope.service] : [])]
   })
 }
 export async function eligibleForScopedExpertise(
@@ -272,7 +276,7 @@ export async function eligibleForScopedExpertise(
 ) {
   if (typeof expertise !== 'string') return false
   const current = await scopedCapabilities(tx, profile, scope, at)
-  return current.length > 0 && (expertise === scope.service || current.includes(expertise))
+  return scope.requiredExpertiseCodes.every(code => current.includes(code)) && current.length > 0 && (expertise === scope.service ? current.includes(scope.service) : current.includes(expertise))
 }
 export const invitationScopeSelect = {
   assignmentId: true,

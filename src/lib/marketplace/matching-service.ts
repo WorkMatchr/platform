@@ -1,10 +1,10 @@
+import { evaluateMatchingRoutes, uniqueOrganizations } from './matching-routes'
 import { requireNoHistoricalParticipation } from '@/lib/requests/historical-participation'
 import { checkRunScope, readAssignmentScope, requireWithin, scopedCapabilities, eligibleForScopedExpertise } from './assignment-scope-service'
 import { getApplicableMarketplaceRuleSet } from './marketplace-rules-service'
 import { resolveAssignmentPrice } from './assignment-pricing'
 import { enqueueAssignmentNotifications } from './assignment-notification'
 import { z } from 'zod'
-import { evaluateRequestedExpertises } from './matching-expertise'
 import { externalAssignmentWhere } from '@/lib/assignments/assignment-identity'
 import { blockedOnboardingProfiles } from '@/lib/providers/provider-marketplace-onboarding'
 import type { Prisma } from '@/generated/prisma/client'
@@ -71,6 +71,7 @@ export async function runMarketplaceMatching(input: {
   organizationId: string
   assignmentId: string
   scopeService?: string
+  automaticAuthorizationId?: string
   expectedAssignmentVersion: number
   idempotencyKey: string
   now?: Date
@@ -78,6 +79,20 @@ export async function runMarketplaceMatching(input: {
   const now = input.now ?? new Date()
   return getPrisma().$transaction(async (transaction) => {
     const membership = await requireClientMarketplaceManager(transaction, input.actorUserId, input.organizationId)
+    if (input.automaticAuthorizationId) {
+      const authorization = await transaction.marketplaceAuditEvent.findUnique({ where: { id: input.automaticAuthorizationId } })
+      if (await transaction.marketplaceAuditEvent.findUnique({ where: { correlationKey: 'AUTOMATIC_MATCHING_REVOKED:' + input.automaticAuthorizationId } }))
+        throw new MarketplaceServiceError('ACCESS_DENIED')
+      const data = z.object({ service: z.string(), consentVersion: z.literal(1), assignmentVersion: z.number(), publishedVersion: z.number() }).safeParse(authorization?.metadata)
+      const source = await transaction.assignment.findFirst({ where: { ...externalAssignmentWhere(input.assignmentId), clientOrganizationId: input.organizationId } })
+      if (!authorization || !source || !data.success || authorization.action !== 'AUTOMATIC_MATCHING_AUTHORIZED'
+        || authorization.entityType !== 'Assignment' || authorization.entityId !== source.id
+        || authorization.actorUserId !== input.actorUserId || authorization.organizationId !== input.organizationId
+        || authorization.correlationKey + ':run' !== input.idempotencyKey || data.data.service !== input.scopeService
+        || data.data.assignmentVersion !== input.expectedAssignmentVersion || data.data.publishedVersion !== source.publishedVersion)
+        throw new MarketplaceServiceError('ACCESS_DENIED')
+    }
+
     const existing = await transaction.marketplaceMatchRun.findUnique({
       where: { idempotencyKey: input.idempotencyKey },
       include: { candidates: { orderBy: { rank: 'asc' } }, invitations: true },
@@ -201,7 +216,7 @@ export async function runMarketplaceMatching(input: {
     const evaluated: Array<{
       projection: (typeof projections)[number]
       providerProfileId: string
-      provider: MatchingProviderFacts
+      provider: MatchingProviderFacts & { organizationId: string }
       result: ReturnType<typeof evaluateMatchingCandidate>
     }> = []
     const blocked = await blockedOnboardingProfiles(transaction, Array.from(latestByProvider.values(), p => ({ projectionId: p.id, providerProfileId: p.providerProfileId, organizationId: p.providerProfile.organizationId })), now)
@@ -210,19 +225,19 @@ export async function runMarketplaceMatching(input: {
       const payload = readTrustedPayload(projection.payload)
       if (!payload) continue
       const current=await scopedCapabilities(transaction,projection.providerProfileId,scope,now)
-      const capabilities=payload.capabilities.filter(c=>c.serviceCode===scope.service && current.includes(c.specialismCode))
+      const capabilities=payload.capabilities.filter(c=>current.includes(c.specialismCode) && (c.serviceCode===scope.service || (c.specialismCode !== null && scope.approvedExpertiseCodes.includes(c.specialismCode))))
       if (!capabilities.length) continue
-      const provider = { providerProfileId: projection.providerProfileId, ...payload, capabilities }
+      const provider = { organizationId: projection.providerProfile.organizationId, providerProfileId: projection.providerProfileId, ...payload, capabilities }
       evaluated.push({
         projection,
         providerProfileId: projection.providerProfileId,
         provider,
         result: assignment.requestId
-          ? evaluateRequestedExpertises(assignmentSnapshot, additionalCodes, provider)
+          ? evaluateMatchingRoutes(assignmentSnapshot, scope.service, assignment.specialisms.filter(s => s.isRequired).flatMap(s => s.specialism.providerSpecialismTaxonomyMap ? [s.specialism.providerSpecialismTaxonomyMap.term.code] : []), additionalCodes, provider)
           : evaluateMatchingCandidate(assignmentSnapshot, provider),
       })
     }
-    const ranked = rankMatchingCandidates(evaluated)
+    const ranked = uniqueOrganizations(rankMatchingCandidates(evaluated))
     const selectedIds = new Set(ranked.slice(0, assignment.maxSelections).map((candidate) => candidate.providerProfileId))
     const confidenceReasons = []
     if (evaluated.length < 3) confidenceReasons.push('BEPERKT_KANDIDAATVOLUME')
@@ -364,7 +379,7 @@ export async function runMarketplaceMatching(input: {
     })
     await writeMarketplaceAudit(transaction, {
       actorUserId: input.actorUserId,
-      actorRole: membership.role,
+      actorRole: input.automaticAuthorizationId ? 'SYSTEM_AUTOMATIC_MATCHING' : membership.role,
       organizationId: input.organizationId,
       action: 'MATCH_COMPLETED',
       entityType: 'MarketplaceMatchRun',
@@ -372,7 +387,7 @@ export async function runMarketplaceMatching(input: {
       previousState: 'RUNNING',
       nextState: 'COMPLETED',
       correlationKey: input.idempotencyKey,
-      metadata: { selectedCount: selected.length, candidateCount: evaluated.length },
+      metadata: { selectedCount: selected.length, candidateCount: evaluated.length, ...(input.automaticAuthorizationId ? { authorizationId: input.automaticAuthorizationId, process: 'automatic-matching-v1' } : {}) },
     })
     return transaction.marketplaceMatchRun.findUniqueOrThrow({
       where: { id: run.id },
